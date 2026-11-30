@@ -7,7 +7,7 @@ depends_on: ["M09-T04"]
 estimate: 90m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["chat-completions adapter"]
-status: planned
+status: completed
 ---
 
 # M09-T05 — Adapt chat completions

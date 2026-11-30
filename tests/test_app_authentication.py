@@ -433,6 +433,7 @@ ROUTES: dict[tuple[str, str], Operation | None] = {
     **{(route.method.value, route.path): route.operation for route in served_routes()},
     # The OpenAI-compatible adapter, outside the native route table.
     ("GET", "/openai/v1/models"): Operation.ASK_QUESTIONS,
+    ("POST", "/openai/v1/chat/completions"): Operation.ASK_QUESTIONS,
 }
 # Routes that ask no store: a permitted caller is seen by the answer alone.
 STORELESS = {("GET", "/openai/v1/models")}
@@ -447,6 +448,10 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "display_name": "Handbook",
     },
     ("PATCH", "/v1/sources/{source_id}"): {"display_name": "Handbook"},
+    ("POST", "/openai/v1/chat/completions"): {
+        "model": "knowledge-base",
+        "messages": [{"role": "user", "content": QUESTION.text}],
+    },
 }
 
 

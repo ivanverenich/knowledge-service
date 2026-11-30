@@ -160,6 +160,21 @@ included, has OpenAI's error shape, `{"error": {...}}`, with the
 native code and message, and the request ID as the `X-Request-ID`
 header; the prefix is read without the server's `root_path`.
 
+`POST /openai/v1/chat/completions` answers one chat with one native
+Question, without streaming. The same bearer check and `ask_questions`
+run before the body is read, and the body is capped at 1 MiB. The
+request may hold only `model`, `messages`, `stream: false`, and `n: 1`;
+any other parameter, a message role other than `user` or `assistant`,
+an unknown model, or a chat that does not end with a user message is
+refused in OpenAI's error shape, naming the parameter. The newest user
+message, 1 to 4,000 visible characters, is the Question; earlier
+messages are checked for count and size and then dropped, because a
+client writes them and the native workflow has no History input yet.
+The adapter reads the whole native event stream as a client would: an
+Answer or an abstention becomes a `chat.completion` with the text or
+the fixed message and the billed tokens, and a failure becomes an HTTP
+error with the native code, never a 200 with part of an answer.
+
 `job_dispatch` puts a Job on the queue without ever losing it. `submit_job`
 commits the Job to PostgreSQL first, then sends one message naming only its
 ID, under a lock on its row, and records the send in `published_at`. When

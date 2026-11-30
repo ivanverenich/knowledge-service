@@ -125,19 +125,27 @@ _ERROR_TYPES: Final = {
     403: "permission_error",
     404: "invalid_request_error",
     405: "invalid_request_error",
+    413: "invalid_request_error",
+    429: "rate_limit_error",
     500: "server_error",
     503: "server_error",
 }
 
 
 def compatible_error(
-    *, status_code: int, code: str, message: str, headers: dict[str, str] | None = None
+    *,
+    status_code: int,
+    code: str,
+    message: str,
+    headers: dict[str, str] | None = None,
+    param: str | None = None,
 ) -> JSONResponse:
     """An error response in OpenAI's shape, with the native code and message."""
     body = CompatibleError(
         error=CompatibleErrorDetail(
             message=message,
             type=_ERROR_TYPES.get(status_code, "server_error"),
+            param=param,
             code=code,
         )
     )

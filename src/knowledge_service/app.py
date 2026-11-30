@@ -2,6 +2,7 @@ import asyncio
 import contextlib
 import logging
 import re
+import time
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -14,13 +15,27 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.requests import ClientDisconnect
 from starlette.types import Message, Receive, Scope, Send
 
+from knowledge_service.answering.events import (
+    AnswerEventReader,
+    StreamedAnswer,
+    StreamOutcome,
+)
 from knowledge_service.answering.stream_failures import StreamPhase, stream_failure
 from knowledge_service.answering.streaming import (
     CLOSE_SECONDS,
     AnswerStream,
     AnswerStreamer,
+)
+from knowledge_service.compatibility.chat import (
+    MAX_CHAT_BODY_BYTES,
+    ChatCompletion,
+    ChatRefusal,
+    chat_completion,
+    chat_request,
+    question_of,
 )
 from knowledge_service.compatibility.models import (
     CompatibleModel,
@@ -323,6 +338,8 @@ class Refusal:
     code: str
     message: str
     headers: dict[str, str] = field(default_factory=dict[str, str])
+    # The parameter at fault; only OpenAI's error shape has a field for it.
+    param: str | None = None
 
 
 def failure_refusal(kind: FailureKind) -> Refusal:
@@ -337,6 +354,19 @@ def failure_refusal(kind: FailureKind) -> Refusal:
     retry_after = stream_failure(kind, StreamPhase.BEFORE_HEADERS).retry_after_seconds
     headers = {} if retry_after is None else {"Retry-After": str(retry_after)}
     return Refusal(status_code, public_code, client_message, headers)
+
+
+def answer_failure_refusal(answer: StreamedAnswer) -> Refusal:
+    """The refusal for an Answer that failed after its stream began.
+
+    Its `error` event holds the public code of a failure kind; an unknown
+    code is an internal error, so it never reaches a client unchecked.
+    """
+    for kind in FailureKind:
+        policy = policy_for(kind)
+        if policy.public_code is not None and policy.public_code == answer.error_code:
+            return failure_refusal(kind)
+    return failure_refusal(FailureKind.INTERNAL)
 
 
 def not_authenticated_refusal(error: AuthenticationError) -> Refusal:
@@ -362,6 +392,10 @@ def not_authenticated_refusal(error: AuthenticationError) -> Refusal:
 # Not an RFC 6750 challenge: another token for the same User has the same
 # roles, so there is nothing for the client to retry.
 FORBIDDEN = Refusal(403, "forbidden", "Your role does not permit this operation")
+TOO_LARGE = Refusal(413, "request_too_large", "The request body is too large")
+ANSWERING_UNAVAILABLE = Refusal(
+    503, "answering_unavailable", "Answering is unavailable"
+)
 
 
 def native_error(refusal: Refusal, request_id: UUID) -> JSONResponse:
@@ -413,6 +447,7 @@ def compatible_refusal(refusal: Refusal, request: Request) -> JSONResponse:
         code=refusal.code,
         message=refusal.message,
         headers={**refusal.headers, "X-Request-ID": str(request_id_from(request))},
+        param=refusal.param,
     )
 
 
@@ -472,12 +507,16 @@ class EventStreamResponse(StreamingResponse):
             await self.stream_response(sending)
 
 
-async def _unless_client_leaves(
-    request: Request, opening: Coroutine[object, object, AnswerStream]
-) -> AnswerStream | None:
+async def _unless_client_leaves[T](
+    request: Request,
+    opening: Coroutine[object, object, T],
+    discard: Callable[[T], Awaitable[None]] | None = None,
+) -> T | None:
     """Await `opening`, or cancel it and return None when the client leaves.
 
     Its errors are raised as they are, so they still map to an HTTP error.
+    A result that arrives as the client leaves is given to `discard`, such
+    as a stream to close.
     """
 
     async def left() -> None:
@@ -496,8 +535,8 @@ async def _unless_client_leaves(
         await asyncio.wait({work, watch})
     if watch.cancelled():
         return work.result()
-    if not work.cancelled() and work.exception() is None:
-        await work.result().aclose()
+    if discard is not None and not work.cancelled() and work.exception() is None:
+        await discard(work.result())
     return None
 
 
@@ -586,12 +625,7 @@ def create_app(
     async def body_too_large_handler(
         request: Request, _error: _BodyTooLarge
     ) -> JSONResponse:
-        return error_response(
-            status_code=413,
-            code="request_too_large",
-            message="The request body is too large",
-            request_id=request_id_from(request),
-        )
+        return native_error(TOO_LARGE, request_id_from(request))
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error_handler(
@@ -618,25 +652,100 @@ def create_app(
 
     # The OpenAI-compatible adapter (ADR 0004): OpenAI's shapes, so it stays
     # out of the native OpenAPI document.
-    @app.get(
-        f"{COMPATIBLE_PREFIX}/models", response_model=ModelList, include_in_schema=False
-    )
-    async def list_compatible_models(request: Request) -> ModelList | JSONResponse:
-        # Who, then whether they may: the same checks as the native routes,
-        # answered in OpenAI's error shape.
+    async def compatible_caller(request: Request) -> Caller | Refusal:
+        """Who, then whether they may ask: the checks of the native routes.
+
+        A refusal is returned rather than raised, so the adapter answers it
+        in OpenAI's error shape.
+        """
         try:
             caller = await authenticate(request)
             require(caller.roles, Operation.ASK_QUESTIONS)
         except _NotAuthenticated as refused:
-            refusal = not_authenticated_refusal(refused.error)
+            return not_authenticated_refusal(refused.error)
         except _CannotAuthenticate:
-            refusal = failure_refusal(FailureKind.DEPENDENCY)
+            return failure_refusal(FailureKind.DEPENDENCY)
         except PermissionDenied as denied:
             logger.info("request not permitted: %s", denied.operation)
-            refusal = FORBIDDEN
-        else:
-            return model_list(offered_model)
-        return compatible_refusal(refusal, request)
+            return FORBIDDEN
+        return caller
+
+    @app.get(
+        f"{COMPATIBLE_PREFIX}/models", response_model=ModelList, include_in_schema=False
+    )
+    async def list_compatible_models(request: Request) -> ModelList | JSONResponse:
+        caller = await compatible_caller(request)
+        if isinstance(caller, Refusal):
+            return compatible_refusal(caller, request)
+        return model_list(offered_model)
+
+    @app.post(
+        f"{COMPATIBLE_PREFIX}/chat/completions",
+        response_model=ChatCompletion,
+        include_in_schema=False,
+    )
+    async def create_chat_completion(request: Request) -> Response:
+        # Who, then whether they may, then what they send: the body is not
+        # read for a caller who may not ask.
+        caller = await compatible_caller(request)
+        if isinstance(caller, Refusal):
+            return compatible_refusal(caller, request)
+        try:
+            body = await read_bytes(request, MAX_CHAT_BODY_BYTES)
+            question = question_of(chat_request(body), offered_model)
+        except _BodyTooLarge:
+            return compatible_refusal(TOO_LARGE, request)
+        except ClientDisconnect:
+            # The client left before it finished sending; nobody reads this.
+            return Response(status_code=499)
+        except ChatRefusal as refused:
+            return compatible_refusal(
+                Refusal(
+                    refused.status_code,
+                    refused.code,
+                    refused.message,
+                    param=refused.param,
+                ),
+                request,
+            )
+        request_id = request_id_from(request)
+        if streamer is None:
+            return compatible_refusal(ANSWERING_UNAVAILABLE, request)
+        answering = streamer
+
+        async def answered() -> StreamedAnswer:
+            # The whole native stream, read as a client would read it.
+            events = await answering.open(
+                question, reader=caller.reader, request_id=request_id
+            )
+            reader = AnswerEventReader()
+            try:
+                async for chunk in events:
+                    reader.feed(chunk)
+            finally:
+                await events.aclose()
+            return reader.close()
+
+        try:
+            answer = await _unless_client_leaves(request, answered())
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            logger.error("chat completion failed: %s", type(error).__name__)
+            return compatible_refusal(failure_refusal(classify_failure(error)), request)
+        if answer is None:
+            # Nobody is left to read it; 499 marks the request in access logs.
+            return Response(status_code=499)
+        if answer.outcome is StreamOutcome.FAILED:
+            # Nothing was sent yet, so a failure is still a plain HTTP error.
+            return compatible_refusal(answer_failure_refusal(answer), request)
+        completion = chat_completion(
+            answer, model=offered_model, created=int(time.time())
+        )
+        return JSONResponse(
+            content=completion.model_dump(mode="json"),
+            headers={"X-Request-ID": str(request_id)},
+        )
 
     @app.get("/health/live")
     async def liveness() -> dict[str, str]:
@@ -680,6 +789,7 @@ def create_app(
             events = await _unless_client_leaves(
                 request,
                 streamer.open(question, reader=caller.reader, request_id=request_id),
+                AnswerStream.aclose,
             )
         except asyncio.CancelledError:
             raise
@@ -1290,15 +1400,22 @@ async def read_question(request: Request) -> Question:
 
 async def read_body(request: Request, model: type[BaseModel]) -> BaseModel:
     """The body as a `model`, read only up to `MAX_BODY_BYTES`."""
+    body = await read_bytes(request, MAX_BODY_BYTES)
+    try:
+        return model.model_validate_json(body)
+    except ValidationError as invalid:
+        raise RequestValidationError(invalid.errors()) from None
+
+
+async def read_bytes(request: Request, limit: int) -> bytes:
+    """The body, read only up to `limit` bytes, else `_BodyTooLarge`."""
     declared = request.headers.get("content-length", "")
-    if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+    # ASCII digits only: `"²".isdigit()` is true, but `int("²")` fails.
+    if declared.isascii() and declared.isdigit() and int(declared) > limit:
         raise _BodyTooLarge
     body = bytearray()
     async for chunk in request.stream():
         body += chunk
-        if len(body) > MAX_BODY_BYTES:
+        if len(body) > limit:
             raise _BodyTooLarge
-    try:
-        return model.model_validate_json(bytes(body))
-    except ValidationError as invalid:
-        raise RequestValidationError(invalid.errors()) from None
+    return bytes(body)
