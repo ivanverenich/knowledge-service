@@ -7,7 +7,7 @@ depends_on: ["M09-T05"]
 estimate: 90m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["streaming compatibility adapter"]
-status: planned
+status: completed
 ---
 
 # M09-T06 — Adapt streaming chat completions

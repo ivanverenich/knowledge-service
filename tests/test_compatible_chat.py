@@ -335,10 +335,8 @@ async def test_openais_client_raises_not_found_for_another_model() -> None:
         ({"stop": ["END"]}, "stop"),
         ({"tools": []}, "tools"),
         ({"response_format": {"type": "json_object"}}, "response_format"),
-        ({"stream_options": {"include_usage": True}}, "stream_options"),
         ({"user": "someone"}, "user"),
         ({"Model": "knowledge-base"}, "Model"),
-        ({"stream": True}, "stream"),
         ({"n": 2}, "n"),
     ],
 )

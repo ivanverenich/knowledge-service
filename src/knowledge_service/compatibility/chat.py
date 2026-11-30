@@ -10,10 +10,11 @@ audit record.
 What the translation promises:
 
 - **Only what it can honour.** A request names the configured model and
-  sends `messages`, and at most `stream: false` and `n: 1` besides. Any
-  other parameter, such as `temperature`, `max_tokens`, or `tools`, is
-  refused with `unsupported_parameter` and its name, never ignored: the
-  native workflow has fixed generation settings and a fixed answer format.
+  sends `messages`, and at most `stream`, `stream_options` with
+  `include_usage`, and `n: 1` besides. Any other parameter, such as
+  `temperature`, `max_tokens`, or `tools`, is refused with
+  `unsupported_parameter` and its name, never ignored: the native
+  workflow has fixed generation settings and a fixed answer format.
 - **Only user and assistant messages.** A `system` or `developer` message
   would ask to replace the service's own instructions, and a `tool`
   message answers a tool this service never offers; both are refused.
@@ -30,6 +31,7 @@ What the translation promises:
 
 import re
 from typing import Final, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -74,6 +76,14 @@ class ChatMessage(BaseModel):
     content: str = Field(max_length=MAX_CHAT_MESSAGE_CHARACTERS, repr=False)
 
 
+class StreamOptions(BaseModel):
+    """How to stream: only whether the usage comes as a last chunk."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    include_usage: bool | None = None
+
+
 class ChatRequest(BaseModel):
     """The parameters of `POST /chat/completions` this adapter reads."""
 
@@ -82,6 +92,7 @@ class ChatRequest(BaseModel):
     model: str
     messages: list[ChatMessage] = Field(min_length=1, max_length=MAX_CHAT_MESSAGES)
     stream: bool | None = None
+    stream_options: StreamOptions | None = None
     n: int | None = None
 
 
@@ -111,10 +122,13 @@ def question_of(request: ChatRequest, model: CompatibleModel) -> Question:
     """The native Question a chat asks, or a `ChatRefusal`."""
     if request.model != model.model_id:
         raise ChatRefusal(404, "model_not_found", "No such model", "model")
-    if request.stream:
-        # Streaming is the next adapter (M09-T06).
+    if request.stream_options is not None and not request.stream:
+        # As OpenAI answers it: the options of a stream need a stream.
         raise ChatRefusal(
-            400, "unsupported_parameter", "Streaming is not supported yet", "stream"
+            400,
+            "invalid_request",
+            "Stream options are only allowed when streaming",
+            "stream_options",
         )
     if request.n not in (None, 1):
         raise ChatRefusal(
@@ -195,23 +209,36 @@ def chat_completion(
     native client shows it. A failed Answer has no completion: the route
     answers it with an error.
     """
-    if answer.outcome is StreamOutcome.ANSWERED:
-        content = answer.text
-    elif answer.outcome is StreamOutcome.ABSTAINED and answer.message is not None:
-        content = answer.message
-    else:
-        raise ValueError("only an answered or abstained Answer has a completion")
-    usage = answer.usage
     return ChatCompletion(
-        id=f"chatcmpl-{answer.request_id.hex}",
+        id=completion_id(answer.request_id),
         created=created,
         model=model.model_id,
-        choices=[ChatChoice(message=AssistantMessage(content=content))],
-        usage=ChatUsage(
-            prompt_tokens=0 if usage is None else usage.input_tokens,
-            completion_tokens=0 if usage is None else usage.output_tokens,
-            total_tokens=0 if usage is None else usage.total_tokens,
-        ),
+        choices=[ChatChoice(message=AssistantMessage(content=reply_content(answer)))],
+        usage=chat_usage(answer),
+    )
+
+
+def completion_id(request_id: UUID) -> str:
+    """The completion's ID: the request's, so logs and replies match."""
+    return f"chatcmpl-{request_id.hex}"
+
+
+def reply_content(answer: StreamedAnswer) -> str:
+    """What the client shows: the Answer's text, or the abstention's message."""
+    if answer.outcome is StreamOutcome.ANSWERED:
+        return answer.text
+    if answer.outcome is StreamOutcome.ABSTAINED and answer.message is not None:
+        return answer.message
+    raise ValueError("only an answered or abstained Answer has a completion")
+
+
+def chat_usage(answer: StreamedAnswer) -> ChatUsage:
+    """The tokens billed for the Answer; zero when no model was asked."""
+    usage = answer.usage
+    return ChatUsage(
+        prompt_tokens=0 if usage is None else usage.input_tokens,
+        completion_tokens=0 if usage is None else usage.output_tokens,
+        total_tokens=0 if usage is None else usage.total_tokens,
     )
 
 

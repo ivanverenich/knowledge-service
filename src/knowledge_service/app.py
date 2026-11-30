@@ -35,12 +35,16 @@ from knowledge_service.compatibility.chat import (
     ChatRefusal,
     chat_completion,
     chat_request,
+    completion_id,
     question_of,
 )
+from knowledge_service.compatibility.chat_stream import ChatChunkStream
 from knowledge_service.compatibility.models import (
+    CompatibleError,
     CompatibleModel,
     ModelList,
     compatible_error,
+    compatible_error_body,
     model_list,
 )
 from knowledge_service.contracts import (
@@ -369,6 +373,18 @@ def answer_failure_refusal(answer: StreamedAnswer) -> Refusal:
     return failure_refusal(FailureKind.INTERNAL)
 
 
+def chat_stream_error(answer: StreamedAnswer | None) -> CompatibleError:
+    """The `error` event that ends a chat stream; None is a broken stream."""
+    refusal = (
+        failure_refusal(FailureKind.INTERNAL)
+        if answer is None
+        else answer_failure_refusal(answer)
+    )
+    return compatible_error_body(
+        status_code=refusal.status_code, code=refusal.code, message=refusal.message
+    )
+
+
 def not_authenticated_refusal(error: AuthenticationError) -> Refusal:
     """A missing, invalid, or malformed bearer token, with its RFC 6750 challenge."""
     malformed = error is AuthenticationError.INVALID_REQUEST
@@ -449,6 +465,15 @@ def compatible_refusal(refusal: Refusal, request: Request) -> JSONResponse:
         headers={**refusal.headers, "X-Request-ID": str(request_id_from(request))},
         param=refusal.param,
     )
+
+
+def event_stream_headers(request_id: UUID) -> dict[str, str]:
+    """No cache and no proxy buffering, so each event leaves at once."""
+    return {
+        "Cache-Control": "no-cache",
+        "X-Accel-Buffering": "no",
+        "X-Request-ID": str(request_id),
+    }
 
 
 def request_id_from(request: Request) -> UUID:
@@ -692,7 +717,8 @@ def create_app(
             return compatible_refusal(caller, request)
         try:
             body = await read_bytes(request, MAX_CHAT_BODY_BYTES)
-            question = question_of(chat_request(body), offered_model)
+            chat = chat_request(body)
+            question = question_of(chat, offered_model)
         except _BodyTooLarge:
             return compatible_refusal(TOO_LARGE, request)
         except ClientDisconnect:
@@ -712,6 +738,36 @@ def create_app(
         if streamer is None:
             return compatible_refusal(ANSWERING_UNAVAILABLE, request)
         answering = streamer
+        if chat.stream:
+            try:
+                events = await _unless_client_leaves(
+                    request,
+                    answering.open(
+                        question, reader=caller.reader, request_id=request_id
+                    ),
+                    AnswerStream.aclose,
+                )
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                # Nothing was sent yet, so a failure is still a plain HTTP error.
+                logger.error("chat completion failed: %s", type(error).__name__)
+                return compatible_refusal(
+                    failure_refusal(classify_failure(error)), request
+                )
+            if events is None:
+                # Nobody is left to read it; 499 marks the request in access logs.
+                return Response(status_code=499)
+            options = chat.stream_options
+            chunks = ChatChunkStream(
+                events,
+                completion_id=completion_id(request_id),
+                model=offered_model,
+                created=int(time.time()),
+                include_usage=options is not None and options.include_usage is True,
+                failed=chat_stream_error,
+            )
+            return EventStreamResponse(chunks, headers=event_stream_headers(request_id))
 
         async def answered() -> StreamedAnswer:
             # The whole native stream, read as a client would read it.
@@ -799,14 +855,7 @@ def create_app(
         if events is None:
             # Nobody is left to read it; 499 marks the request in access logs.
             return Response(status_code=499)
-        return EventStreamResponse(
-            events,
-            headers={
-                "Cache-Control": "no-cache",
-                "X-Accel-Buffering": "no",
-                "X-Request-ID": str(request_id),
-            },
-        )
+        return EventStreamResponse(events, headers=event_stream_headers(request_id))
 
     @app.delete(
         "/v1/conversations/{conversation_id}",

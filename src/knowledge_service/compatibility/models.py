@@ -132,6 +132,20 @@ _ERROR_TYPES: Final = {
 }
 
 
+def compatible_error_body(
+    *, status_code: int, code: str, message: str, param: str | None = None
+) -> CompatibleError:
+    """OpenAI's error body for a status, with the native code and message."""
+    return CompatibleError(
+        error=CompatibleErrorDetail(
+            message=message,
+            type=_ERROR_TYPES.get(status_code, "server_error"),
+            param=param,
+            code=code,
+        )
+    )
+
+
 def compatible_error(
     *,
     status_code: int,
@@ -141,13 +155,8 @@ def compatible_error(
     param: str | None = None,
 ) -> JSONResponse:
     """An error response in OpenAI's shape, with the native code and message."""
-    body = CompatibleError(
-        error=CompatibleErrorDetail(
-            message=message,
-            type=_ERROR_TYPES.get(status_code, "server_error"),
-            param=param,
-            code=code,
-        )
+    body = compatible_error_body(
+        status_code=status_code, code=code, message=message, param=param
     )
     return JSONResponse(
         status_code=status_code,

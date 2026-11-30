@@ -161,10 +161,10 @@ native code and message, and the request ID as the `X-Request-ID`
 header; the prefix is read without the server's `root_path`.
 
 `POST /openai/v1/chat/completions` answers one chat with one native
-Question, without streaming. The same bearer check and `ask_questions`
-run before the body is read, and the body is capped at 1 MiB. The
-request may hold only `model`, `messages`, `stream: false`, and `n: 1`;
-any other parameter, a message role other than `user` or `assistant`,
+Question. The same bearer check and `ask_questions` run before the body
+is read, and the body is capped at 1 MiB. The request may hold only
+`model`, `messages`, `stream`, `stream_options` with `include_usage`,
+and `n: 1`; any other parameter, a message role other than `user` or `assistant`,
 an unknown model, or a chat that does not end with a user message is
 refused in OpenAI's error shape, naming the parameter. The newest user
 message, 1 to 4,000 visible characters, is the Question; earlier
@@ -174,6 +174,21 @@ The adapter reads the whole native event stream as a client would: an
 Answer or an abstention becomes a `chat.completion` with the text or
 the fixed message and the billed tokens, and a failure becomes an HTTP
 error with the native code, never a 200 with part of an answer.
+
+With `stream: true`, the same checks run and the native stream is
+opened; a failure before that is still an HTTP error. The response is
+OpenAI's Server-Sent Events: a role chunk as soon as the native stream
+starts, then the Answer's text or the abstention's fixed message, a
+chunk with `finish_reason: "stop"`, a usage chunk only when
+`stream_options.include_usage` asks for it, and `data: [DONE]`. The
+text is held until the native decision, because a native client
+replaces streamed text when the stream abstains or fails, and an
+OpenAI client can only add to it. A failure after the headers is one
+`data: {"error": ...}` event in OpenAI's error shape and no `[DONE]`.
+A client that leaves closes the native stream, so the model stops. The
+native record says `completed` once the adapter has read the decision,
+so the adapter logs "chat stream ended" as well: `completed` only once
+`[DONE]` was written, `failed` after an error event, else `cancelled`.
 
 `job_dispatch` puts a Job on the queue without ever losing it. `submit_job`
 commits the Job to PostgreSQL first, then sends one message naming only its
