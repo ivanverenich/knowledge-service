@@ -48,6 +48,7 @@ from knowledge_service.answering.events import (
 from knowledge_service.answering.streaming import AnswerStream
 from knowledge_service.compatibility.chat import ChatUsage, chat_usage, reply_content
 from knowledge_service.compatibility.models import CompatibleError, CompatibleModel
+from knowledge_service.language import Language
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,7 @@ class ChatChunkStream:
         model: CompatibleModel,
         created: int,
         include_usage: bool,
+        language: Language,
         failed: Callable[[StreamedAnswer | None], CompatibleError],
     ) -> None:
         self._events = events
@@ -96,6 +98,7 @@ class ChatChunkStream:
         self._model = model.model_id
         self._created = created
         self._include_usage = include_usage
+        self._language = language
         self._failed = failed
         self._ended = False
         self._chunks = self._translated()
@@ -141,7 +144,7 @@ class ChatChunkStream:
                 yield _data(self._failed(answer))
                 outcome = "failed"
                 return
-            yield self._chunk({"content": reply_content(answer)})
+            yield self._chunk({"content": reply_content(answer, self._language)})
             yield self._chunk({}, finish_reason="stop")
             if self._include_usage:
                 yield _data(self._completion_chunk([], usage=chat_usage(answer)))

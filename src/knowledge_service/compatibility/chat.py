@@ -37,9 +37,11 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from knowledge_service.answering.events import StreamedAnswer, StreamOutcome
 from knowledge_service.answering.prompt import has_visible_text
+from knowledge_service.compatibility.citations import with_sources
 from knowledge_service.compatibility.models import CompatibleModel
 from knowledge_service.contracts import Question
 from knowledge_service.conversations import ConversationLimits, InvalidConversation
+from knowledge_service.language import Language
 
 # The bounds of a stored Conversation (`ConversationLimits`), so a chat a
 # client may send fits what the service could later keep.
@@ -201,19 +203,24 @@ class ChatCompletion(BaseModel):
 
 
 def chat_completion(
-    answer: StreamedAnswer, *, model: CompatibleModel, created: int
+    answer: StreamedAnswer,
+    *,
+    model: CompatibleModel,
+    created: int,
+    language: Language,
 ) -> ChatCompletion:
     """The completion for an Answer that was answered or abstained.
 
-    An Answer keeps its text; an abstention shows its fixed message, as a
-    native client shows it. A failed Answer has no completion: the route
-    answers it with an error.
+    An Answer keeps its text and lists its sources; an abstention shows its
+    fixed message, as a native client shows it. A failed Answer has no
+    completion: the route answers it with an error.
     """
+    content = reply_content(answer, language)
     return ChatCompletion(
         id=completion_id(answer.request_id),
         created=created,
         model=model.model_id,
-        choices=[ChatChoice(message=AssistantMessage(content=reply_content(answer)))],
+        choices=[ChatChoice(message=AssistantMessage(content=content))],
         usage=chat_usage(answer),
     )
 
@@ -223,10 +230,10 @@ def completion_id(request_id: UUID) -> str:
     return f"chatcmpl-{request_id.hex}"
 
 
-def reply_content(answer: StreamedAnswer) -> str:
-    """What the client shows: the Answer's text, or the abstention's message."""
+def reply_content(answer: StreamedAnswer, language: Language) -> str:
+    """What the client shows: the Answer with its sources, or the abstention."""
     if answer.outcome is StreamOutcome.ANSWERED:
-        return answer.text
+        return with_sources(answer.text, answer.citations, language)
     if answer.outcome is StreamOutcome.ABSTAINED and answer.message is not None:
         return answer.message
     raise ValueError("only an answered or abstained Answer has a completion")

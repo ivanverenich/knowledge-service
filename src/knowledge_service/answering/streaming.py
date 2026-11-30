@@ -139,7 +139,7 @@ from knowledge_service.errors import (
     classify_failure,
 )
 from knowledge_service.identifiers import AuditEventId, UserId
-from knowledge_service.language import Language
+from knowledge_service.language import Language, question_language
 from knowledge_service.model import ChatModelMalformedResponse
 from knowledge_service.telemetry import DIAGNOSTIC, diagnostics_enabled
 
@@ -381,7 +381,7 @@ class AnswerStreamer:
             request_id=request_id,
             reader=reader,
             deadline=deadline,
-            language=_language(question.text),
+            language=question_language(question.text),
             sufficiency=sufficiency,
             context=context,
         )
@@ -896,10 +896,3 @@ def _abstain(policy: AbstentionPolicy) -> AbstentionDecision:
         reason=AbstentionReason.ANSWER_FAILED,
         policy_version=policy.version,
     )
-
-
-def _language(text: str) -> Language:
-    """Ukrainian when the Question has more Cyrillic letters than Latin ones."""
-    cyrillic = sum(1 for c in text if "\u0400" <= c <= "\u04ff")
-    latin = sum(1 for c in text if c.isascii() and c.isalpha())
-    return Language.UKRAINIAN if cyrillic > latin else Language.ENGLISH

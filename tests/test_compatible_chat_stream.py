@@ -32,6 +32,7 @@ from knowledge_service.answering.streaming import FoundEvidence
 from knowledge_service.app import chat_stream_error
 from knowledge_service.compatibility.chat import completion_id, reply_content
 from knowledge_service.compatibility.chat_stream import ChatChunkStream
+from knowledge_service.compatibility.citations import with_sources
 from knowledge_service.compatibility.models import CompatibleModel
 from knowledge_service.errors import FailureKind
 from knowledge_service.language import Language
@@ -51,6 +52,7 @@ from test_answer_events import (
     USAGE as NATIVE_USAGE,
 )
 from test_compatible_chat import (
+    ANSWERED_REPLY,
     ASK,
     REQUEST_ID,
     Asked,
@@ -202,6 +204,7 @@ def chunk_stream(
         model=CompatibleModel(),
         created=CREATED,
         include_usage=include_usage,
+        language=Language.ENGLISH,
         failed=chat_stream_error,
     )
 
@@ -226,7 +229,8 @@ async def test_a_strict_client_rebuilds_the_native_answer() -> None:
 
     reply = strict_reply(await translated(blocks))
 
-    assert reply.content == native(blocks).text
+    assert reply.content == reply_content(native(blocks), Language.ENGLISH)
+    assert reply.content.startswith(native(blocks).text + "\n\n**Sources**\n\n1. ")
     assert (reply.finish_reason, reply.done) == ("stop", True)
     assert reply.completion_id == f"chatcmpl-{NATIVE_REQUEST_ID.hex}"
     assert reply.usage is None
@@ -241,7 +245,11 @@ async def test_any_answer_text_is_rebuilt_exactly(deltas: list[str]) -> None:
 
     reply = strict_reply(await translated(blocks))
 
-    assert reply.content == native(blocks).text == "".join(deltas)
+    answer = native(blocks)
+    assert answer.text == "".join(deltas)
+    assert reply.content == with_sources(
+        answer.text, answer.citations, Language.ENGLISH
+    )
 
 
 async def test_text_that_looks_like_framing_stays_inside_its_chunk() -> None:
@@ -250,7 +258,8 @@ async def test_text_that_looks_like_framing_stays_inside_its_chunk() -> None:
 
     raw = await translated(blocks)
 
-    assert strict_reply(raw).content == text
+    assert strict_reply(raw).content == reply_content(native(blocks), Language.ENGLISH)
+    assert strict_reply(raw).content.startswith(text)
     # Only one `[DONE]` is an event of its own: the text's is escaped JSON.
     assert raw.count(b"\ndata: [DONE]\n") == 1
 
@@ -268,7 +277,8 @@ async def test_text_a_native_client_replaces_is_never_sent(before: list[str]) ->
 
     assert MARKER.encode() not in raw
     reply = strict_reply(raw)
-    assert reply.content == reply_content(native(blocks))
+    assert reply.content == reply_content(native(blocks), Language.ENGLISH)
+    assert "**Sources**" not in reply.content
     assert reply.finish_reason == "stop"
 
 
@@ -393,7 +403,7 @@ async def test_openais_client_streams_the_answer() -> None:
     content = "".join(
         chunk.choices[0].delta.content or "" for chunk in parts if chunk.choices
     )
-    assert content == ANSWER
+    assert content == ANSWERED_REPLY
     assert [c.choices[0].finish_reason for c in parts if c.choices][-1] == "stop"
     assert parts[-1].choices == []
     assert parts[-1].usage is not None
@@ -410,7 +420,20 @@ async def test_the_stream_is_server_sent_events_named_for_the_request() -> None:
     assert response.headers["x-request-id"] == REQUEST_ID
     reply = strict_reply(response.content)
     assert reply.completion_id == f"chatcmpl-{UUID(REQUEST_ID).hex}"
-    assert reply.content == ANSWER
+    assert reply.content == ANSWERED_REPLY
+
+
+async def test_a_stream_lists_the_sources_in_the_language_of_the_question() -> None:
+    body = {
+        **STREAM,
+        "messages": [{"role": "user", "content": "Скільки днів відпустки?"}],
+    }
+
+    response = await post(app_with(), body)
+
+    assert response.status_code == 200
+    reply = strict_reply(response.content)
+    assert reply.content == ANSWERED_REPLY.replace("**Sources**", "**Джерела**")
 
 
 async def test_an_answer_withdrawn_after_its_text_streams_only_the_message() -> None:
@@ -424,7 +447,7 @@ async def test_an_answer_withdrawn_after_its_text_streams_only_the_message() -> 
     assert expected.reason is AbstentionReason.UNSUPPORTED
     assert MARKER not in response.text
     reply = strict_reply(response.content)
-    assert reply.content == reply_content(expected)
+    assert reply.content == reply_content(expected, Language.ENGLISH)
     assert reply.usage is not None
     assert reply.usage["total_tokens"] == USAGE.total_tokens
 
@@ -435,7 +458,7 @@ async def test_a_strict_client_and_a_native_client_rebuild_the_same_answer() -> 
     response = await post(app_with(), WITH_USAGE)
 
     reply = strict_reply(response.content)
-    assert reply.content == reply_content(expected) == ANSWER
+    assert reply.content == reply_content(expected, Language.ENGLISH) == ANSWERED_REPLY
     assert expected.usage is not None
     assert reply.usage == {
         "prompt_tokens": expected.usage.input_tokens,
@@ -546,7 +569,7 @@ async def test_streaming_with_empty_options_streams_without_usage() -> None:
     response = await post(app_with(), {**STREAM, "stream_options": {}})
 
     reply = strict_reply(response.content)
-    assert (reply.content, reply.usage) == (ANSWER, None)
+    assert (reply.content, reply.usage) == (ANSWERED_REPLY, None)
 
 
 async def test_a_client_that_leaves_mid_answer_closes_the_model(

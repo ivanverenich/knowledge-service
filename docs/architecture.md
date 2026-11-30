@@ -190,6 +190,24 @@ native record says `completed` once the adapter has read the decision,
 so the adapter logs "chat stream ended" as well: `completed` only once
 `[DONE]` was written, `failed` after an error event, else `cancelled`.
 
+An Answer's Citations reach an OpenAI client as text, because OpenAI's
+chat completion has no field for sources that Open WebUI shows. Under
+the Answer, in both forms, the adapter adds a Markdown list: a bold
+"Sources" heading ("Джерела" for a Ukrainian Question) and one numbered
+line per native `citation` event, in order, naming the Document's
+headings, or its title and headings. The line links to the source only
+when its link is an `http` or `https` address that `display_url` leaves
+unchanged, with at most the anchor's `#offset=` or `#page=` fragment;
+any other location, such as a file path, is shown as a code span, and
+every ASCII punctuation mark of a title or heading is escaped, so
+nothing a Document says becomes a link, an image, or HTML
+(`compatibility/citations.py`). A backslash, parenthesis, or square
+bracket is written as a character reference, because Open WebUI reads
+one after a backslash as math, and a code fence the Answer leaves open
+is closed before the list. The list is a view: the native `citation`
+events stay the record of what was cited, and an abstention or a
+failure has no list.
+
 `job_dispatch` puts a Job on the queue without ever losing it. `submit_job`
 commits the Job to PostgreSQL first, then sends one message naming only its
 ID, under a lock on its row, and records the send in `published_at`. When

@@ -7,7 +7,7 @@ depends_on: ["M09-T06"]
 estimate: 75m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["citation compatibility mapping"]
-status: planned
+status: completed
 ---
 
 # M09-T07 — Preserve Citations through compatibility

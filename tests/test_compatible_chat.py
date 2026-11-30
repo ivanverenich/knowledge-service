@@ -118,6 +118,10 @@ def chat(*messages: tuple[str, str], **parameters: Any) -> dict[str, Any]:
 
 
 ASK = chat(("user", QUESTION.text))
+# The Answer with the one Citation the fakes confirm: a file path, so code.
+ANSWERED_REPLY = (
+    f"{ANSWER}\n\n**Sources**\n\n1. Policy 1 \\> Days (` policy-1.md#offset=0-40 `)"
+)
 
 
 async def post(
@@ -181,7 +185,10 @@ async def test_openais_client_reads_the_answer_as_a_chat_completion() -> None:
     assert before <= completion.created <= int(time.time())
     [choice] = completion.choices
     assert (choice.index, choice.finish_reason) == (0, "stop")
-    assert (choice.message.role, choice.message.content) == ("assistant", ANSWER)
+    assert (choice.message.role, choice.message.content) == (
+        "assistant",
+        ANSWERED_REPLY,
+    )
     assert completion.usage is not None
     assert (
         completion.usage.prompt_tokens,
@@ -229,6 +236,16 @@ async def test_an_abstention_is_a_completion_with_its_fixed_message() -> None:
         "total_tokens": 0,
     }
     assert model.prompts == []
+
+
+async def test_the_sources_are_listed_in_the_language_of_the_question() -> None:
+    response = await post(
+        app_with(), chat(("user", "Скільки днів щорічної відпустки я отримую?"))
+    )
+
+    assert response.status_code == 200
+    content = response.json()["choices"][0]["message"]["content"]
+    assert content == ANSWERED_REPLY.replace("**Sources**", "**Джерела**")
 
 
 # --- History and system messages ----------------------------------------------------

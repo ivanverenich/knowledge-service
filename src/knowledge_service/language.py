@@ -100,3 +100,14 @@ def detect_language(parsed: ParsedDocument) -> LanguageProfile:
     return LanguageProfile(
         Language.MIXED, round((latin + cyrillic) / total * sample, 2)
     )
+
+
+def question_language(text: str) -> Language:
+    """Ukrainian when a Question has more Cyrillic letters than Latin ones.
+
+    The language of the fixed messages a reader is shown, such as an
+    abstention's; English otherwise.
+    """
+    cyrillic = sum(1 for c in text if "\u0400" <= c <= "\u04ff")
+    latin = sum(1 for c in text if c.isascii() and c.isalpha())
+    return Language.UKRAINIAN if cyrillic > latin else Language.ENGLISH

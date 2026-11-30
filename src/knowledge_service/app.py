@@ -87,6 +87,7 @@ from knowledge_service.jobs import (
     JobNotRetryable,
     JobStillRunning,
 )
+from knowledge_service.language import question_language
 from knowledge_service.pagination import (
     DEFAULT_PAGE_SIZE,
     MAX_CURSOR_CHARACTERS,
@@ -765,6 +766,7 @@ def create_app(
                 model=offered_model,
                 created=int(time.time()),
                 include_usage=options is not None and options.include_usage is True,
+                language=question_language(question.text),
                 failed=chat_stream_error,
             )
             return EventStreamResponse(chunks, headers=event_stream_headers(request_id))
@@ -796,7 +798,10 @@ def create_app(
             # Nothing was sent yet, so a failure is still a plain HTTP error.
             return compatible_refusal(answer_failure_refusal(answer), request)
         completion = chat_completion(
-            answer, model=offered_model, created=int(time.time())
+            answer,
+            model=offered_model,
+            created=int(time.time()),
+            language=question_language(question.text),
         )
         return JSONResponse(
             content=completion.model_dump(mode="json"),
