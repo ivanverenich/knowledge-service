@@ -181,6 +181,8 @@ returns.
   can hide the list; hidden, not harmful.
 - Open WebUI itself is not tested; the tests use a CommonMark parser.
   M09-T08 checks the real screen, including the math extension.
+  (M09-T08 found that Open WebUI shows the character references as typed
+  and changed the rule; see its evidence.)
 - Any `http` host that ingestion keeps, such as `http://localhost:8090`, is
   clickable; narrowing hosts is the ingestion policy's job.
 - The list arrives in the same chunk as the text, because the stream holds

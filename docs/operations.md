@@ -27,3 +27,63 @@ Migrations need a database role that may create the `vector` extension: pgvector
 ## Deployment path
 
 Docker Compose supports local API, worker, PostgreSQL, Redis, Keycloak, Open WebUI, and observability. AWS uses public Open WebUI/edge and private ECS tasks, RDS PostgreSQL, ElastiCache, Secrets Manager, and telemetry exporters. Terraform produces ephemeral staging/portfolio environments with budget alarms and teardown instructions. Kubernetes is a later Helm-based deployment to `kind`, followed by an optional ephemeral EKS exercise.
+
+## Local Open WebUI
+
+Open WebUI (`deploy/open-webui/compose.yaml`, v0.13.5 pinned by digest)
+is only a client. Users sign in through Keycloak, and every chat goes to
+the API's OpenAI-compatible adapter with that user's own access token, so
+the API decides who may read what, as for any other client. Start in this
+order:
+
+1. `make keycloak-up`, which also creates the Docker network Open WebUI joins.
+2. `make demo-db`: a separate `knowledge_service_demo` database, migrated,
+   with the demo corpus in `deploy/open-webui/demo-corpus/` loaded and
+   embedded (a fraction of a cent of OpenAI embeddings).
+3. `make api`: the API on `127.0.0.1:8000`.
+4. `make open-webui-up`, then open `http://localhost:3300` and choose
+   "Continue with Keycloak". Port 3300 must be free: it is the realm's one
+   redirect URI.
+
+| Caller | Address | Why this name |
+|---|---|---|
+| Browser to Open WebUI | `http://localhost:3300` | Published on 127.0.0.1 only; the realm's redirect URI and web origin |
+| Browser to Keycloak | `http://localhost:8180` | The issuer every token names, and the login page |
+| Open WebUI to Keycloak | `http://keycloak:8080` on `knowledge-service-keycloak_default` | Discovery, token, keys, and user info; `KC_HOSTNAME_BACKCHANNEL_DYNAMIC` answers server calls on the address they used, while the issuer stays `localhost:8180` |
+| Open WebUI to the API | `http://host.docker.internal:8000/openai/v1` | The API runs on the host |
+| API to Keycloak | `http://localhost:8180` | Discovery and signing keys for that issuer |
+
+Admin setup, once per new Open WebUI volume:
+
+1. Sign in first as carol: the first account Open WebUI creates becomes
+   its own admin. That role is Open WebUI's, not the service's.
+2. Admin Panel, Settings, Models, "Knowledge base": set Visibility to
+   Public, or users who are not Open WebUI admins see no model.
+3. In the same screen, open "Features" (Open WebUI's name for the model's
+   capabilities) and turn every switch off, "Builtin Tools" above all, then
+   choose "Save & Update". With Builtin Tools on, a saved chat sends Open WebUI's own
+   tools in `tools`, and the adapter refuses the chat with
+   `unsupported_parameter`. Open WebUI caches its model list, so a change
+   here shows from the next chat after the list is reloaded.
+
+Background model calls (titles, tags, follow-ups, autocomplete, query
+generation), Ollama, web search, password login, and downloads are off in
+the Compose file. So are the admin's access to other users' chats, the
+admin export, and sharing: a chat holds Answers, and an Answer holds
+Document text that only its asker's grants allowed. A user can still
+download their own chats. The file sets these; `ENABLE_PERSISTENT_CONFIG=false` makes the file win over
+saved settings. Model visibility and capabilities live in Open WebUI's
+database, so `make open-webui-reset` means doing the admin setup again.
+Open WebUI keeps each user's Keycloak tokens encrypted with
+`WEBUI_SECRET_KEY` (`deploy/open-webui/.env`, generated, Git-ignored) and
+refreshes the access token before it expires.
+
+`make api` runs uvicorn without its access log, because telemetry would
+redact every access line to nothing; each Question is logged as
+`answer stream started` and recorded as a `question.asked` audit event.
+
+Known limits: on Linux, `host.docker.internal` does not reach an API bound
+to 127.0.0.1; with the API down, a chat shows "Model '' was not found";
+an Open WebUI admin can turn Builtin Tools back on, which breaks chats but
+reads nothing; the demo corpus is embedded by `make demo-db`, not by the
+worker.

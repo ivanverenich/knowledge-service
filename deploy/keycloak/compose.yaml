@@ -15,6 +15,11 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?run make keycloak-up}
       # Tokens name this issuer whichever address the client used.
       KC_HOSTNAME: http://localhost:8180
+      # Server-to-server endpoints (token, keys, user info) answer on the
+      # address the caller used, so Open WebUI's container can reach them
+      # as http://keycloak:8080 while browsers and the issuer keep
+      # http://localhost:8180 (M09-T08).
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HEALTH_ENABLED: "true"
       # Keycloak writes "/" inside a group name as "~/", so a top-level group
       # named "a/b" never has the path of group "b" inside group "a".

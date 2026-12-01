@@ -23,7 +23,7 @@ import httpx
 
 ISSUER = "http://localhost:8180/realms/knowledge-service"
 CLIENT_ID = "open-webui"
-REDIRECT_URI = "http://localhost:3000/oauth/oidc/callback"
+REDIRECT_URI = "http://localhost:3300/oauth/oidc/callback"
 SECRETS = Path(__file__).resolve().parents[1] / "deploy/keycloak/.env"
 FORM_ACTION = re.compile(r'<form[^>]*id="kc-form-login"[^>]*action="([^"]+)"')
 # The message on Keycloak's error page, and the one above its login form.

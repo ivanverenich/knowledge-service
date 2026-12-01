@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     # (`compatibility.models`). Changing the ID makes saved choices stale.
     compatible_model_id: str = DEFAULT_MODEL_ID
     compatible_model_name: str = DEFAULT_MODEL_NAME
+    # The identity provider whose access tokens the API accepts
+    # (`identity.oidc`); `service.create_service` refuses to start without it.
+    oidc_issuer: str | None = None
+    oidc_audience: str = "knowledge-service-api"
+    # The clients (the token's `azp`) allowed to call on a User's behalf.
+    oidc_trusted_clients: frozenset[str] = frozenset({"open-webui"})
 
     @model_validator(mode="after")
     def check_compatible_model(self) -> Self:

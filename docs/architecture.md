@@ -91,6 +91,18 @@ failed for good and that no newer Job replaced, a page at a time, and retry or c
 `DatabaseJobDecisions` (`job_decisions`), which records each decision in the
 audit log with the operator as its actor.
 
+`service.create_service` is the composition root, the
+only code that picks real implementations: it refuses to start without
+`KNOWLEDGE_SERVICE_OIDC_ISSUER` or a model key, sends every log line,
+uvicorn's included, through `configure_telemetry`, and gives `create_app`
+the `OidcVerifier` for that issuer, the `AnswerStreamer` with
+`VectorEvidenceSource` (OpenAI embeddings), `OpenAIAnswerModel`,
+`ModelSupportJudge`, `CurrentCitations`, and `DatabaseAuditTrail`, the
+database-backed stores, and a readiness check that runs `SELECT 1` within
+two seconds. Clients open on first use, so the process starts while a
+dependency is down, and close on shutdown. `make api` serves it with
+`uvicorn --factory`.
+
 The Source routes, `GET` and `POST /v1/sources`, `GET` and
 `PATCH /v1/sources/{source_id}`, and `POST .../enable` and
 `POST .../disable`, require `configure_sources` (the content-manager

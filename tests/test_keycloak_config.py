@@ -110,8 +110,8 @@ def test_the_client_uses_only_the_code_flow_with_pkce_and_exact_redirects() -> N
     assert client["directAccessGrantsEnabled"] is False
     assert client["serviceAccountsEnabled"] is False
     assert client["attributes"]["pkce.code.challenge.method"] == "S256"
-    assert client["redirectUris"] == ["http://localhost:3000/oauth/oidc/callback"]
-    assert client["webOrigins"] == ["http://localhost:3000"]
+    assert client["redirectUris"] == ["http://localhost:3300/oauth/oidc/callback"]
+    assert client["webOrigins"] == ["http://localhost:3300"]
     assert not any("*" in uri for uri in client["redirectUris"] + client["webOrigins"])
 
 

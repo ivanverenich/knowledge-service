@@ -1,0 +1,5 @@
+{
+  "issuer": "http://localhost:8180/realms/knowledge-service",
+  "users": {},
+  "groups": {"engineering": "/engineering"}
+}

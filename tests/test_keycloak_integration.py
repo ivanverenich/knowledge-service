@@ -140,12 +140,12 @@ async def test_each_demo_user_carries_their_groups_and_roles_only(
 @pytest.mark.parametrize(
     "redirect_uri",
     [
-        "http://localhost:3000/oauth/oidc/callback/extra",
-        "http://localhost:3000/oauth/oidc/callback?next=http://evil.test",
-        "http://localhost:3000.evil.test/oauth/oidc/callback",
-        "http://localhost:3000@evil.test/oauth/oidc/callback",
-        "http://localhost:3001/oauth/oidc/callback",
-        "https://localhost:3000/oauth/oidc/callback",
+        "http://localhost:3300/oauth/oidc/callback/extra",
+        "http://localhost:3300/oauth/oidc/callback?next=http://evil.test",
+        "http://localhost:3300.evil.test/oauth/oidc/callback",
+        "http://localhost:3300@evil.test/oauth/oidc/callback",
+        "http://localhost:3000/oauth/oidc/callback",
+        "https://localhost:3300/oauth/oidc/callback",
         "http://evil.test/oauth/oidc/callback",
     ],
     ids=[

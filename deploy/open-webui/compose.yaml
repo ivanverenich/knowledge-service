@@ -1,0 +1,97 @@
+# Local, non-production Open WebUI for the knowledge service (M09-T08).
+#
+# Start it with `make open-webui-up` after `make keycloak-up` and the API
+# (`make api`). Open WebUI is only a client: users sign in through
+# Keycloak, and every chat goes to the API's OpenAI-compatible adapter
+# with that user's own access token. Nothing here holds a credential:
+# the client secret comes from deploy/keycloak/.env and the session key
+# from deploy/open-webui/.env, both generated and ignored by Git.
+name: knowledge-service-open-webui
+
+services:
+  open-webui:
+    # Open WebUI v0.13.5, pinned by digest so every machine runs the same image.
+    image: ghcr.io/open-webui/open-webui:v0.13.5@sha256:e0dc5a8bf5c71cadf339d1e7b9408b357da75fb2854f82cad57a1609fadf2a22
+    environment:
+      # The address browsers use; OAuth redirects are built from it.
+      WEBUI_URL: http://localhost:3300
+      # Signs Open WebUI's sessions and encrypts the Keycloak tokens it keeps.
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?run make open-webui-up}
+      # Only pages from this address may call Open WebUI from a browser.
+      CORS_ALLOW_ORIGIN: http://localhost:3300
+      # No downloads at start: Open WebUI's own document search and its
+      # embedding model stay unused, because the API is the knowledge base.
+      OFFLINE_MODE: "true"
+      # This file is the configuration: values saved in the admin screens
+      # never override it after a restart.
+      ENABLE_PERSISTENT_CONFIG: "false"
+
+      # Sign-in through Keycloak only: no local passwords, no sign-up form.
+      ENABLE_LOGIN_FORM: "false"
+      ENABLE_PASSWORD_AUTH: "false"
+      ENABLE_SIGNUP: "false"
+      ENABLE_OAUTH_SIGNUP: "true"
+      # Every Keycloak user may chat; the API decides what they may read.
+      DEFAULT_USER_ROLE: user
+      OAUTH_PROVIDER_NAME: Keycloak
+      OAUTH_CLIENT_ID: open-webui
+      OAUTH_CLIENT_SECRET: ${KS_OPEN_WEBUI_CLIENT_SECRET:?run make keycloak-up}
+      # Read over Keycloak's network; the document sends browsers to
+      # localhost:8180 and Open WebUI's own calls to keycloak:8080.
+      OPENID_PROVIDER_URL: http://keycloak:8080/realms/knowledge-service/.well-known/openid-configuration
+      OPENID_REDIRECT_URI: http://localhost:3300/oauth/oidc/callback
+      OAUTH_SCOPES: openid email profile
+      OAUTH_CODE_CHALLENGE_METHOD: S256
+
+      # One connection: the API's OpenAI-compatible adapter on the host.
+      ENABLE_OLLAMA_API: "false"
+      ENABLE_OPENAI_API: "true"
+      OPENAI_API_BASE_URLS: http://host.docker.internal:8000/openai/v1
+      OPENAI_API_KEYS: ""
+      # system_oauth: send the signed-in user's Keycloak access token as
+      # the bearer token, refreshed by Open WebUI before it expires.
+      OPENAI_API_CONFIGS: '{"0": {"enable": true, "auth_type": "system_oauth"}}'
+
+      # No background calls to the model: each would be a paid Question
+      # the user never asked, and the adapter refuses their parameters.
+      ENABLE_TITLE_GENERATION: "false"
+      ENABLE_TAGS_GENERATION: "false"
+      ENABLE_FOLLOW_UP_GENERATION: "false"
+      ENABLE_AUTOCOMPLETE_GENERATION: "false"
+      ENABLE_SEARCH_QUERY_GENERATION: "false"
+      ENABLE_RETRIEVAL_QUERY_GENERATION: "false"
+      ENABLE_WEB_SEARCH: "false"
+
+      # Chats hold Answers, and an Answer holds Document text. Nobody else
+      # may read a user's chats: not Open WebUI's admin, whose own grants
+      # may not allow that text, and not through a share or an export.
+      ENABLE_ADMIN_CHAT_ACCESS: "false"
+      ENABLE_ADMIN_EXPORT: "false"
+      USER_PERMISSIONS_CHAT_SHARE: "false"
+      USER_PERMISSIONS_CHAT_EXPORT: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+    ports:
+      - "127.0.0.1:3300:8080"
+    extra_hosts:
+      # The API runs on the host, not in Compose.
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - keycloak
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    volumes:
+      # Users, chats, and Open WebUI's own settings.
+      - open-webui-data:/app/backend/data
+
+networks:
+  keycloak:
+    # Made by `make keycloak-up`; Keycloak answers there as `keycloak`.
+    name: knowledge-service-keycloak_default
+    external: true
+
+volumes:
+  open-webui-data:

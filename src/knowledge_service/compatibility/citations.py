@@ -17,11 +17,14 @@ What the rendering promises:
   so no renderer turns it into a link.
 - **Text stays text.** Every ASCII punctuation mark in a title or heading
   is escaped, so neither can open a link, an image, HTML, or emphasis, or
-  become an automatic link; the reader sees the title exactly. A backslash,
-  parenthesis, or square bracket is written as a character reference, such
-  as `&#40;`, never with a backslash in front: Open WebUI reads a backslash
-  before a parenthesis or bracket as the start of math, before Markdown's
-  escapes.
+  become an automatic link; the reader sees the title exactly. Closing
+  parentheses and brackets are the marks left as they are: Open WebUI reads
+  `\\(...\\)` and `\\[...\\]` as math before Markdown's escapes, and math needs
+  its closing `\\)` or `\\]`. With every opening one escaped, neither closing
+  mark can end a link. Inside a link's text, where a bare `]` would end it,
+  brackets that pair up stay as they are, and only an unpaired one is
+  written as a character reference, such as `&#93;`, which Open WebUI shows
+  as typed (M09-T08).
 - **After the whole Answer.** A code fence the Answer leaves open is closed
   first, so the list is never shown as code.
 - **In the reader's language.** The heading is "Sources" or "Джерела", by
@@ -42,15 +45,11 @@ _HEADINGS: Final = {Language.ENGLISH: "Sources", Language.UKRAINIAN: "Джере
 # The fragment an anchor adds after its location: where the Chunk starts.
 _ANCHOR_FRAGMENT: Final = re.compile(r"#(?:offset=\d+-\d+|page=\d+)")
 _PUNCTUATION: Final = frozenset(string.punctuation)
-# Written as character references: escaped with a backslash they would
-# start math in Open WebUI.
-_REFERENCES: Final = {
-    "\\": "&#92;",
-    "(": "&#40;",
-    ")": "&#41;",
-    "[": "&#91;",
-    "]": "&#93;",
-}
+# Left unescaped: `\\)` or `\\]` would close math in Open WebUI.
+_UNESCAPED: Final = frozenset(")]")
+# An unpaired bracket inside a link's text: a bare one would end or open a
+# link there, and a backslash pair would be math.
+_REFERENCES: Final = {"[": "&#91;", "]": "&#93;"}
 # A line that opens or closes a fenced code block: up to three spaces, then
 # three or more backticks or tildes, then the rest of the line.
 _FENCE: Final = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
@@ -109,14 +108,15 @@ def web_link(source_link: str | None) -> str | None:
 
 
 def _line(citation: CitationPayload) -> str:
-    label = _plain(_label(citation.title, citation.heading_path))
+    named = _label(citation.title, citation.heading_path)
     link = web_link(citation.source_link)
     if link is not None:
-        text = label or _plain(link)
+        text = _plain(named or link, link_text=True)
         # An angle-bracket destination may hold parentheses; `display_url`
         # already refused `<`, `>`, spaces, and line breaks.
         destination = f"(<{link}>)"
         return f"[{text}]{destination}"
+    label = _plain(named)
     location = _single_line(citation.source_link or "")
     if not location:
         return label
@@ -143,13 +143,40 @@ def _single_line(value: str) -> str:
     return " ".join(value.split())
 
 
-def _plain(value: str) -> str:
-    """`value` on one line, with every ASCII punctuation mark escaped."""
+def _plain(value: str, *, link_text: bool = False) -> str:
+    """`value` on one line, with every ASCII punctuation mark escaped
+    except a closing parenthesis or bracket; in a link's text, brackets
+    that pair up are kept and unpaired ones become character references."""
+    text = _single_line(value)
+    paired = _paired_brackets(text) if link_text else frozenset[int]()
     return "".join(
-        _REFERENCES.get(character)
-        or (f"\\{character}" if character in _PUNCTUATION else character)
-        for character in _single_line(value)
+        character
+        if index in paired
+        else _REFERENCES[character]
+        if link_text and character in _REFERENCES
+        else f"\\{character}"
+        if character in _PUNCTUATION and character not in _UNESCAPED
+        else character
+        for index, character in enumerate(text)
     )
+
+
+def _paired_brackets(text: str) -> frozenset[int]:
+    """The positions of square brackets that close what they open.
+
+    A bracket right after a backslash never counts: in a link's text, Open
+    WebUI reads `\\[y\\]` as math even when each backslash is escaped.
+    """
+    opened: list[int] = []
+    paired: set[int] = set()
+    for index, character in enumerate(text):
+        if index and text[index - 1] == "\\":
+            continue
+        if character == "[":
+            opened.append(index)
+        elif character == "]" and opened:
+            paired.update((opened.pop(), index))
+    return frozenset(paired)
 
 
 def _code(value: str) -> str:

@@ -125,14 +125,14 @@
       "fullScopeAllowed": false,
       "frontchannelLogout": true,
       "redirectUris": [
-        "http://localhost:3000/oauth/oidc/callback"
+        "http://localhost:3300/oauth/oidc/callback"
       ],
       "webOrigins": [
-        "http://localhost:3000"
+        "http://localhost:3300"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:3000/"
+        "post.logout.redirect.uris": "http://localhost:3300/"
       },
       "protocolMappers": [
         {

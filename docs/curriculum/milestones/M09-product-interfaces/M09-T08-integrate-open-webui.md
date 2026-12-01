@@ -7,7 +7,7 @@ depends_on: ["M09-T07"]
 estimate: 90m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["Open WebUI compose configuration","integration guide"]
-status: planned
+status: completed
 ---
 
 # M09-T08 — Integrate Open WebUI

@@ -8,7 +8,7 @@
 # Bare `make` shows the command menu.
 .DEFAULT_GOAL := do_good
 
-.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay check hooks-install hooks docs-check
+.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db api open-webui-up open-webui-down open-webui-reset check hooks-install hooks docs-check
 
 # ---------------------------------------------------------------------------
 # Command menu
@@ -167,6 +167,56 @@ worker-ping: ## Queue one harmless ping for a running worker
 
 worker-relay: ## Queue due retries, then publish Jobs no message names yet (one pass)
 	@$(WORKER_ENV) $(WORKER_DB_ENV) uv run python -m knowledge_service.worker.relay
+
+# ---------------------------------------------------------------------------
+# Local product: the API, its demo corpus, and Open WebUI (M09-T08)
+# ---------------------------------------------------------------------------
+
+# The API and the demo corpus use their own database in the local container,
+# never the test database, which the integration tests empty. The URL is the
+# test URL with the database name swapped, built at run time so the password
+# stays out of files, and the recipe stops when it cannot be built.
+# DEMO_DATABASE_URL replaces it; an exported KNOWLEDGE_SERVICE_DATABASE_URL
+# does not, so a shell set up for other work never points the demo elsewhere.
+DEMO_DB ?= knowledge_service_demo
+LOCAL_ISSUER ?= http://localhost:8180/realms/knowledge-service
+DEMO_URL = url="$${DEMO_DATABASE_URL:-}"; \
+	if [ -z "$$url" ]; then \
+		url="$$(uv run python scripts/test_database_url.py $(TEST_DB_CONTAINER))" || exit 1; \
+		url="$${url%/*}/$(DEMO_DB)"; \
+	fi
+OPEN_WEBUI_COMPOSE = docker compose -f deploy/open-webui/compose.yaml --env-file deploy/keycloak/.env --env-file deploy/open-webui/.env
+OPEN_WEBUI_PROJECT = knowledge-service-open-webui
+
+demo-db: ## Create and migrate the demo database, then load and embed the demo corpus
+	@if [ -z "$$DEMO_DATABASE_URL" ]; then \
+		docker exec $(TEST_DB_CONTAINER) sh -c 'psql -U "$$POSTGRES_USER" -d postgres -Atc "SELECT datname FROM pg_database" | grep -qx $(DEMO_DB) || createdb -U "$$POSTGRES_USER" $(DEMO_DB)' || exit 1; \
+	fi
+	@$(DEMO_URL); \
+	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" uv run alembic upgrade head && \
+	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" uv run python scripts/seed_demo_corpus.py
+
+# From .venv directly, like the worker, so Ctrl+C stops uvicorn gracefully.
+# No access log: telemetry would redact each line to nothing (M07-T12).
+api: ## Serve the API on 127.0.0.1:8000 against the demo database
+	@uv sync --locked --quiet
+	@$(DEMO_URL); \
+	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" \
+	KNOWLEDGE_SERVICE_OIDC_ISSUER="$${KNOWLEDGE_SERVICE_OIDC_ISSUER:-$(LOCAL_ISSUER)}" \
+		.venv/bin/uvicorn --factory knowledge_service.service:create_service \
+		--host 127.0.0.1 --port 8000 --no-access-log
+
+open-webui-up: ## Start the local Open WebUI on http://localhost:3300 (needs keycloak-up)
+	uv run python scripts/open_webui_env.py
+	$(OPEN_WEBUI_COMPOSE) up -d --wait
+
+open-webui-down: ## Stop the local Open WebUI and keep its users and chats
+	docker compose -p $(OPEN_WEBUI_PROJECT) down
+
+# By project name, so it works even when .env is missing.
+open-webui-reset: ## Remove the local Open WebUI, its volume, and its secret
+	docker compose -p $(OPEN_WEBUI_PROJECT) down -v
+	rm -f deploy/open-webui/.env
 
 # ---------------------------------------------------------------------------
 # Combined checks and git hooks

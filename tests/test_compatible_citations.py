@@ -6,6 +6,7 @@ click: only a checked web link may become a link, and no title, heading,
 or location can become a link, an image, or HTML.
 """
 
+import re
 from typing import Final
 
 import pytest
@@ -26,6 +27,11 @@ from knowledge_service.language import Language
 DOCUMENT_ID: Final = "00000000-0000-0000-0000-000000002001"
 WIKI: Final = "https://wiki.example.com/spaces/HR/pages/42"
 MARKDOWN: Final = MarkdownIt("commonmark")
+# A closing parenthesis or bracket after an odd number of backslashes:
+# Open WebUI would read it as the end of math.
+MATH_CLOSER: Final = re.compile(r"(?<!\\)(?:\\\\)*\\[)\]]")
+# A bare bracket right after a backslash shown as text.
+BACKSLASH_BRACKET: Final = re.compile(r"\\\\[\[\]]")
 
 
 def cited(
@@ -241,16 +247,35 @@ def test_a_title_is_shown_exactly_and_never_runs(title: str) -> None:
     ],
 )
 def test_a_title_is_never_read_as_math(title: str) -> None:
-    # Open WebUI reads a backslash before a parenthesis or bracket as math.
+    # Open WebUI reads `\\(...\\)` and `\\[...\\]` as math, so no closing
+    # parenthesis or bracket may follow an escaping backslash. Nor is a
+    # character reference written: Open WebUI shows `&#40;` as typed.
     for link in (None, WIKI):
         section = sources_section(
             [cited(title=title, heading_path="Setup (v2)", source_link=link)],
             Language.ENGLISH,
         )
 
-        for opening in ("\\(", "\\)", "\\[", "\\]"):
-            assert opening not in section
+        assert MATH_CLOSER.search(section) is None
+        if link is None:
+            assert "&#" not in section
+        else:
+            # In a link's text Open WebUI reads `\\[y\\]` as math even when
+            # each backslash is escaped.
+            assert BACKSLASH_BRACKET.search(section) is None
         assert items(section) == [f"{title} — Setup (v2)"]
+
+
+@pytest.mark.parametrize("title", ["Leave ] policy", "Leave [ policy", "a ] b [ c"])
+def test_an_unpaired_bracket_in_a_link_is_a_character_reference(title: str) -> None:
+    # A bare one would end or open the link; a backslash pair would be math.
+    section = sources_section(
+        [cited(title=title, heading_path=None, source_link=WIKI)], Language.ENGLISH
+    )
+
+    assert items(section) == [title]
+    assert links(section) == [MARKDOWN.normalizeLink(WIKI)]
+    assert MATH_CLOSER.search(section) is None
 
 
 @pytest.mark.parametrize(
