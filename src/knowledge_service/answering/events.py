@@ -12,9 +12,17 @@ The order of one stream:
     metadata  text_delta*  (checking  text_delta*)?  citation*  usage?
     (completion | error)
 
-- **`metadata` first.** Exactly once: the protocol version and the
-  request ID. A request that fails before it is an HTTP error, not a
-  stream.
+- **`metadata` first.** Exactly once: the protocol version, the
+  request ID, and, from servers since M09-T12, the `language` the server
+  picked for the Question, `en` or `uk`, which an abstention's message
+  is written in. Error messages have one language. A request that fails
+  before it is an HTTP error, not a stream.
+- **An added field keeps the version.** `language` is optional for the
+  reader, so a stream from an older server still reads, and a client
+  that ignores keys it does not know reads the new one. This reader
+  accepts only the writer's spelling, so it learned the field in the
+  same release as the writer. A version `1` stream with `language` is
+  refused: no such server existed.
 - **Versions.** The writer writes version `2`: the `checking` event and
   the retry guidance of `stream_failures` came with it. The reader also
   reads version `1`, as servers wrote it before: no `checking`, and the
@@ -92,6 +100,12 @@ _STRICT = ConfigDict(extra="forbid", strict=True, frozen=True)
 _TOKENS = ("input_tokens", "output_tokens", "total_tokens")
 MAX_TOKENS = 2**53 - 1
 
+# The languages `question_language` picks for a Question, as the stream names them.
+_NAMED: dict[Language, Literal["en", "uk"]] = {
+    Language.ENGLISH: "en",
+    Language.UKRAINIAN: "uk",
+}
+
 
 class StreamDefect(StrEnum):
     """Why a stream was refused; the stream's values are never repeated."""
@@ -131,12 +145,16 @@ _NAMES = frozenset(name.value for name in EventName)
 
 
 class MetadataData(BaseModel):
-    """The first event: which protocol, and which request."""
+    """The first event: which protocol, which request, and which language."""
 
     model_config = _STRICT
 
     version: Literal["1", "2"]
     request_id: str
+    # Left out when None, so a stream without it keeps its old spelling.
+    language: Literal["en", "uk"] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class TextDeltaData(BaseModel):
@@ -227,7 +245,8 @@ class StreamedAnswer:
     """The Answer a client rebuilt from a complete stream.
 
     `text` and `citations` are empty unless `ANSWERED`; `message` is the
-    fixed message to show instead when `ABSTAINED` or `FAILED`.
+    fixed message to show instead when `ABSTAINED` or `FAILED`. `language`
+    is the one `metadata` named; None from a server that named none.
     """
 
     request_id: UUID
@@ -238,6 +257,7 @@ class StreamedAnswer:
     reason: AbstentionReason | None
     error_code: str | None
     message: str | None = field(repr=False)
+    language: Language | None = None
 
 
 class _Phase(StrEnum):
@@ -284,6 +304,7 @@ class _Rules:
         self.phase = _Phase.START
         self.next_id = 0
         self.request_id: UUID | None = None
+        self.language: Language | None = None
         self.text: list[str] = []
         self.characters = 0
         self.citations: list[CitationPayload] = []
@@ -308,8 +329,13 @@ class _Rules:
     def _take(self, data: EventData) -> None:
         match data:
             case MetadataData():
+                # Version 1 had no such field.
+                if data.version == _FIRST_VERSION and data.language is not None:
+                    raise InvalidEventStream(StreamDefect.MALFORMED)
                 self.request_id = _request_id(data.request_id)
                 self.version = data.version
+                if data.language is not None:
+                    self.language = Language(data.language)
             case TextDeltaData():
                 if self.characters + len(data.text) > MAX_ANSWER_CHARACTERS:
                     raise InvalidEventStream(StreamDefect.TOO_LARGE)
@@ -387,6 +413,7 @@ class _Rules:
             reason=reason,
             error_code=error_code,
             message=message,
+            language=self.language,
         )
 
 
@@ -403,11 +430,22 @@ class AnswerEventWriter:
         self._request_id = request_id
         self._rules = _Rules()
 
-    def metadata(self) -> bytes:
+    def metadata(self, *, language: Language | None = None) -> bytes:
+        """The first event; the server always names the `language`.
+
+        Without one it is spelled as servers wrote it before M09-T12.
+        """
+        named: Literal["en", "uk"] | None = None
+        if language is not None:
+            if type(language) is not Language or language not in _NAMED:
+                raise InvalidEventStream(StreamDefect.MALFORMED)
+            named = _NAMED[language]
         return self._write(
             EventName.METADATA,
             lambda: MetadataData(
-                version=EVENT_PROTOCOL_VERSION, request_id=str(self._request_id)
+                version=EVENT_PROTOCOL_VERSION,
+                request_id=str(self._request_id),
+                language=named,
             ),
         )
 

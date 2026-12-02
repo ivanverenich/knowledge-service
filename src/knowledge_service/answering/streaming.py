@@ -367,6 +367,11 @@ class AnswerStreamer:
             )
             if context is not None:
                 span.evidence = tuple(item.text for item in context.evidence.items)
+            language = question_language(question.text)
+            # The first event is built before the headers, so a refusal is
+            # still an HTTP error, recorded as failed, not a broken stream.
+            writer = AnswerEventWriter(request_id)
+            first = writer.metadata(language=language)
         except asyncio.CancelledError:
             await span.close()
             raise
@@ -381,20 +386,21 @@ class AnswerStreamer:
             request_id=request_id,
             reader=reader,
             deadline=deadline,
-            language=question_language(question.text),
+            language=language,
             sufficiency=sufficiency,
             context=context,
         )
-        return AnswerStream(self._events(plan, span), span)
+        return AnswerStream(self._events(plan, writer, first, span), span)
 
-    async def _events(self, plan: _Plan, span: _Span) -> AsyncGenerator[bytes]:
-        writer = AnswerEventWriter(plan.request_id)
+    async def _events(
+        self, plan: _Plan, writer: AnswerEventWriter, first: bytes, span: _Span
+    ) -> AsyncGenerator[bytes]:
         finished: FinishedAnswer | None = None
         failure: FailureKind | None = None
         # The response sends its headers before it asks for the first event.
         span.phase = StreamPhase.AFTER_HEADERS
         try:
-            yield writer.metadata()
+            yield first
             context = plan.context
             try:
                 if context is not None and context.evidence.items:

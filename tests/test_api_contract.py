@@ -28,6 +28,7 @@ from knowledge_service.api_routes import (
 from knowledge_service.app import COMPATIBLE_PREFIX, not_authenticated_refusal
 from knowledge_service.contracts import ErrorResponse
 from knowledge_service.identity.context import AuthenticationError
+from knowledge_service.language import Language
 from knowledge_service.roles import PERMISSIONS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -215,6 +216,7 @@ def test_the_example_answer_stream_is_one_a_client_reads_as_answered() -> None:
     assert answer.text
     assert answer.citations
     assert events(text)[0][1]["version"] == "2"
+    assert answer.language is Language.ENGLISH
 
 
 def test_the_example_error_stream_is_a_version_2_retry_by_the_caller() -> None:

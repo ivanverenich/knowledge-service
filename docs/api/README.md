@@ -5,7 +5,7 @@ an OpenAI-compatible tool. It shows how to call the API on a local
 deployment without reading the service's code.
 
 The machine-readable contract is `openapi.json` next to this guide, the OpenAPI
-3.1 document of the native API, version `1.0.0`. The running service also
+3.1 document of the native API, version `1.1.0`. The running service also
 serves it at `/openapi.json`, with a browsable view at `/docs`. This guide
 adds what OpenAPI cannot say well: how to get a token, which requests are
 safe to repeat, how an Answer streams, and what the OpenAI-compatible
@@ -234,7 +234,7 @@ This is a real stream from the demo corpus:
 ```text
 id: 0
 event: metadata
-data: {"version":"2","request_id":"3f2a9c4e-1b7d-4e8a-9f60-2c5d8e1a7b34"}
+data: {"version":"2","request_id":"3f2a9c4e-1b7d-4e8a-9f60-2c5d8e1a7b34","language":"en"}
 
 id: 1
 event: text_delta
@@ -289,16 +289,20 @@ The events always come in this order:
 
 | Event | How many | What it holds |
 |---|---|---|
-| `metadata` | exactly 1, first | the protocol `version` (`"2"`) and the `request_id` |
+| `metadata` | exactly 1, first | the protocol `version` (`"2"`), the `request_id`, and the `language` picked for the Question, `"en"` or `"uk"`: an abstention's `message` is in it |
 | `text_delta` | any | a piece of the Answer's text; joined, the pieces are the text |
 | `checking` | at most 1 | nothing: the model is done and the server is checking its reply |
 | `citation` | any | one source of the Answer: Document, title, heading, link, excerpt |
 | `usage` | at most 1 | the token counts of the model calls |
 | `completion` or `error` | exactly 1, last | how the stream ended |
 
-A client must follow four rules:
+A client must follow five rules:
 
 - **Check the version.** Stop at a `metadata` version you do not know.
+- **Ignore fields you do not know.** A new field inside an event keeps the
+  version and raises the API's minor number. `language` came this way in
+  `1.1.0`; a server older than that sends no `language`. A client that
+  refuses unknown fields stops at such a change.
 - **Wait for the last event.** `completion` with `"decision":"answer"`
   keeps the text and the Citations. `completion` with `"decision":"abstain"`
   means the sources did not support an Answer: show its `message` instead
@@ -316,7 +320,7 @@ already 200, so it arrives as the last event:
 ```text
 id: 0
 event: metadata
-data: {"version":"2","request_id":"6f1c2b8e-4d3a-4b5e-9c7d-2a1b3c4d5e6f"}
+data: {"version":"2","request_id":"6f1c2b8e-4d3a-4b5e-9c7d-2a1b3c4d5e6f","language":"en"}
 
 id: 1
 event: error

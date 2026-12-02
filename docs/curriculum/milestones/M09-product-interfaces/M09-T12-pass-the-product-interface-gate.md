@@ -7,7 +7,7 @@ depends_on: ["M09-T11"]
 estimate: 90m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["M09 gate evidence"]
-status: planned
+status: completed
 ---
 
 # M09-T12 — Pass the product-interface understanding gate

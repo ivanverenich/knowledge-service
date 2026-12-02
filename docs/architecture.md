@@ -169,7 +169,7 @@ native route or schema uses its field names (ADR 0004). The routes check
 tokens and roles inside their handlers, so FastAPI cannot see either;
 `documented` adds them to the OpenAPI document the app serves: the bearer
 scheme on every served route, the row's summary, and the roles that permit
-its Operation. `API_VERSION` (`1.0.0`, its major number the one in `/v1`)
+its Operation. `API_VERSION` (`1.1.0`, its major number the one in `/v1`)
 is the contract's version. `api_contract.openapi_text` writes the document
 in one fixed spelling; `make openapi` saves it as `docs/api/openapi.json`,
 which is committed, and a test fails while the file and the app differ.
@@ -237,6 +237,16 @@ one after a backslash as math, and a code fence the Answer leaves open
 is closed before the list. The list is a view: the native `citation`
 events stay the record of what was cited, and an abstention or a
 failure has no list.
+
+The native `metadata` event names the `language` the server picked for
+the Question, `en` or `uk` (M09-T12): an abstention's message is in it;
+error messages have one language. It is a native field: the adapter
+reads it and writes nothing of it, so an OpenAI client receives the same
+bytes with or without it. An added field keeps the stream's `version`
+`2` and raises the API's minor number, on the rule that a client ignores
+fields it does not know. `AnswerEventReader` accepts only the writer's
+spelling, so it changes in the same release as the writer; a client
+built the same strict way must upgrade too.
 
 `job_dispatch` puts a Job on the queue without ever losing it. `submit_job`
 commits the Job to PostgreSQL first, then sends one message naming only its
@@ -847,6 +857,45 @@ sequenceDiagram
         end
     end
     Note over API,User: Before the headers a failure is an HTTP error, with Retry-After for 503 or 429. After them it is one error event.
+```
+
+#### OpenAI-compatible chat as built in M09
+
+The adapter is a client of the native stream. It opens the same
+`AnswerStreamer` as `POST /v1/questions`, reads its events with the
+service's own strict `AnswerEventReader`, and only then writes
+OpenAI's shapes. The native workflow never learns that the caller
+speaks OpenAI.
+
+```mermaid
+sequenceDiagram
+    participant Client as OpenAI client (Open WebUI)
+    participant Adapter as /openai/v1/chat/completions
+    participant Streamer as AnswerStreamer (native workflow)
+    participant Reader as AnswerEventReader
+    Client->>Adapter: model, messages, stream, bearer token
+    Adapter->>Adapter: token, ask_questions role, rate limit, then the body
+    Adapter->>Adapter: chat_request and question_of: refuse what it cannot honour, newest user message as the Question
+    Adapter->>Streamer: open(Question, reader, request_id), exactly as the native route
+    Streamer-->>Adapter: native events: metadata (version, request_id, language), text_delta, checking, citation, usage, completion or error
+    Adapter->>Reader: feed every event
+    alt stream: true
+        Adapter-->>Client: role chunk as soon as metadata arrives
+        Reader-->>Adapter: StreamedAnswer once the terminal event is read
+        alt answered or abstained
+            Adapter-->>Client: one content chunk (text with Sources, or the fixed message), stop chunk, usage chunk if asked, [DONE]
+        else failed, cut off, or refused by the reader
+            Adapter-->>Client: data {"error": ...} and no [DONE]
+        end
+    else stream: false
+        Reader-->>Adapter: StreamedAnswer
+        alt answered or abstained
+            Adapter-->>Client: 200 chat.completion with the same text and usage
+        else failed
+            Adapter-->>Client: HTTP error in OpenAI's shape with the native code
+        end
+    end
+    Note over Adapter,Reader: The native language field is read and dropped here: no OpenAI byte carries it.
 ```
 
 ## Deliberate exclusions from the default path

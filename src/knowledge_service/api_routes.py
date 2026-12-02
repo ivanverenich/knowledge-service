@@ -19,7 +19,7 @@ API_PREFIX = "/v1"
 # The version of the published contract. Its major number is the one in
 # API_PREFIX. Raise the minor number for an added route, field, or error
 # code; anything that breaks a working client needs a new major and prefix.
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 # The name of the bearer token scheme in the OpenAPI document.
 BEARER = "bearer"
 # Words that end a path after an ID: one thing of that item, such as its
