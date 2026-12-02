@@ -198,11 +198,12 @@ demo-db: ## Create and migrate the demo database, then load and embed the demo c
 
 # From .venv directly, like the worker, so Ctrl+C stops uvicorn gracefully.
 # No access log: telemetry would redact each line to nothing (M07-T12).
-api: ## Serve the API on 127.0.0.1:8000 against the demo database
+api: ## Serve the API on 127.0.0.1:8000 against the demo database (needs redis-up)
 	@uv sync --locked --quiet
 	@$(DEMO_URL); \
 	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" \
 	KNOWLEDGE_SERVICE_OIDC_ISSUER="$${KNOWLEDGE_SERVICE_OIDC_ISSUER:-$(LOCAL_ISSUER)}" \
+	KNOWLEDGE_SERVICE_REDIS_URL="$${KNOWLEDGE_SERVICE_REDIS_URL:-$(LOCAL_REDIS_URL)}" \
 		.venv/bin/uvicorn --factory knowledge_service.service:create_service \
 		--host 127.0.0.1 --port 8000 --no-access-log
 

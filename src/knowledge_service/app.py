@@ -1,11 +1,12 @@
 import asyncio
 import contextlib
 import logging
+import math
 import re
 import time
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Protocol, cast
 from uuid import UUID, uuid4
 
@@ -105,6 +106,7 @@ from knowledge_service.pagination import (
     page_size,
 )
 from knowledge_service.persistence.sources import SourceRecord
+from knowledge_service.rate_limits import RateLimiter, RateLimitsUnavailable
 from knowledge_service.roles import Operation, PermissionDenied, require
 from knowledge_service.source_administration import (
     InvalidSourceSettings,
@@ -354,6 +356,11 @@ class _BodyTooLarge(Exception):
     pass
 
 
+class _RateLimited(Exception):
+    def __init__(self, refusal: Refusal) -> None:
+        self.refusal = refusal
+
+
 def error_response(
     *,
     status_code: int,
@@ -451,6 +458,17 @@ TOO_LARGE = Refusal(413, "request_too_large", "The request body is too large")
 ANSWERING_UNAVAILABLE = Refusal(
     503, "answering_unavailable", "Answering is unavailable"
 )
+
+
+def rate_limited_refusal(retry_after: timedelta) -> Refusal:
+    """429 with the whole seconds until the caller's next request may run."""
+    seconds = max(1, math.ceil(retry_after.total_seconds()))
+    return Refusal(
+        429,
+        "rate_limited",
+        "Too many requests for this operation; try again later",
+        {"Retry-After": str(seconds)},
+    )
 
 
 def native_error(refusal: Refusal, request_id: UUID) -> JSONResponse:
@@ -615,12 +633,16 @@ def create_app(
     sources: SourceAdministration | None = None,
     synchronizations: Synchronizations | None = None,
     compatible_model: CompatibleModel | None = None,
+    rate_limiter: RateLimiter | None = None,
 ) -> FastAPI:
     """The HTTP application.
 
     Every `/v1` endpoint needs a bearer token and the role that permits its
     operation: without an `authenticator` they answer 503, and the reader or
-    owner is only ever the one in the context it returns.
+    owner is only ever the one in the context it returns. Every endpoint
+    that changes something or spends money also asks `rate_limiter` whether
+    the caller has room for one more; without one nothing is limited, which
+    only tests use: `create_service` always passes one.
     """
     # No redirect from `/v1/x/` to `/v1/x`: a redirect answers before identity.
     app = FastAPI(title="knowledge-service", redirect_slashes=False)
@@ -631,9 +653,39 @@ def create_app(
 
         The body is not read until the caller is known and permitted.
         """
+        caller = await permit(request, operation)
+        return caller, await read_question(request)
+
+    async def permit(request: Request, operation: Operation) -> Caller:
+        """The caller, their permission, then their allowance, in that order.
+
+        The allowance is the verified User's, so nothing in the request can
+        choose or share another; a caller without the role uses none.
+        """
         caller = await authenticate(request)
         require(caller.roles, operation)
-        return caller, await read_question(request)
+        refusal = await over_limit(caller, operation)
+        if refusal is not None:
+            raise _RateLimited(refusal)
+        return caller
+
+    async def over_limit(caller: Caller, operation: Operation) -> Refusal | None:
+        """None while the caller has room; a refusal when they have none.
+
+        A limit that cannot be checked refuses the request: a Redis outage
+        must not turn into unlimited paid work.
+        """
+        if rate_limiter is None:
+            return None
+        try:
+            decision = await rate_limiter.check(operation, caller.reader.user_id)
+        except RateLimitsUnavailable:
+            logger.warning("rate limits unavailable: %s", operation)
+            return failure_refusal(FailureKind.DEPENDENCY)
+        if decision.allowed:
+            return None
+        logger.info("request rate limited: %s", operation)
+        return rate_limited_refusal(decision.retry_after)
 
     async def authenticate(request: Request) -> Caller:
         if authenticator is None:
@@ -692,6 +744,12 @@ def create_app(
     ) -> JSONResponse:
         return native_error(TOO_LARGE, request_id_from(request))
 
+    @app.exception_handler(_RateLimited)
+    async def rate_limited_handler(
+        request: Request, limited: _RateLimited
+    ) -> JSONResponse:
+        return native_error(limited.refusal, request_id_from(request))
+
     @app.exception_handler(StarletteHTTPException)
     async def http_error_handler(
         request: Request, error: StarletteHTTPException
@@ -717,11 +775,14 @@ def create_app(
 
     # The OpenAI-compatible adapter (ADR 0004): OpenAI's shapes, so it stays
     # out of the native OpenAPI document.
-    async def compatible_caller(request: Request) -> Caller | Refusal:
-        """Who, then whether they may ask: the checks of the native routes.
+    async def compatible_caller(
+        request: Request, *, limited: bool = False
+    ) -> Caller | Refusal:
+        """Who, whether they may ask, and, if `limited`, whether they have room.
 
-        A refusal is returned rather than raised, so the adapter answers it
-        in OpenAI's error shape.
+        The checks of the native routes, in their order. A refusal is
+        returned rather than raised, so the adapter answers it in OpenAI's
+        error shape.
         """
         try:
             caller = await authenticate(request)
@@ -733,6 +794,10 @@ def create_app(
         except PermissionDenied as denied:
             logger.info("request not permitted: %s", denied.operation)
             return FORBIDDEN
+        if limited:
+            refusal = await over_limit(caller, Operation.ASK_QUESTIONS)
+            if refusal is not None:
+                return refusal
         return caller
 
     @app.get(
@@ -750,9 +815,9 @@ def create_app(
         include_in_schema=False,
     )
     async def create_chat_completion(request: Request) -> Response:
-        # Who, then whether they may, then what they send: the body is not
-        # read for a caller who may not ask.
-        caller = await compatible_caller(request)
+        # Who, then whether they may, then whether they have room, then what
+        # they send: the body is not read for a caller who may not ask.
+        caller = await compatible_caller(request, limited=True)
         if isinstance(caller, Refusal):
             return compatible_refusal(caller, request)
         try:
@@ -904,15 +969,14 @@ def create_app(
     @app.delete(
         "/v1/conversations/{conversation_id}",
         status_code=204,
-        responses=error_responses(),
+        responses=error_responses(429),
     )
     async def delete_own_conversation(
         request: Request, conversation_id: Identifier
     ) -> Response:
         # Who, then whether they may, then which Conversation: the ID is not
         # even parsed for a caller who may not delete Conversations.
-        caller = await authenticate(request)
-        require(caller.roles, Operation.MANAGE_OWN_CONVERSATIONS)
+        caller = await permit(request, Operation.MANAGE_OWN_CONVERSATIONS)
         request_id = request_id_from(request)
         if not CANONICAL_ID.fullmatch(conversation_id):
             return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)
@@ -943,15 +1007,14 @@ def create_app(
     @app.put(
         "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
         response_model=AnswerRating,
-        responses=error_responses(404, 413),
+        responses=error_responses(404, 413, 429),
         openapi_extra=body_schema(RatingRequest),
     )
     async def rate_own_answer(
         request: Request, conversation_id: Identifier, message_id: Identifier
     ) -> AnswerRating | JSONResponse:
         # Who, then whether they may, then which Answer, then the rating.
-        caller = await authenticate(request)
-        require(caller.roles, Operation.MANAGE_OWN_CONVERSATIONS)
+        caller = await permit(request, Operation.MANAGE_OWN_CONVERSATIONS)
         request_id = request_id_from(request)
         if not (
             CANONICAL_ID.fullmatch(conversation_id)
@@ -987,13 +1050,12 @@ def create_app(
     @app.delete(
         "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
         status_code=204,
-        responses=error_responses(404),
+        responses=error_responses(404, 429),
     )
     async def remove_own_rating(
         request: Request, conversation_id: Identifier, message_id: Identifier
     ) -> Response:
-        caller = await authenticate(request)
-        require(caller.roles, Operation.MANAGE_OWN_CONVERSATIONS)
+        caller = await permit(request, Operation.MANAGE_OWN_CONVERSATIONS)
         request_id = request_id_from(request)
         if not (
             CANONICAL_ID.fullmatch(conversation_id)
@@ -1096,7 +1158,7 @@ def create_app(
     @app.post(
         "/v1/jobs/{job_id}/retry",
         response_model=OperatorJob,
-        responses=error_responses(404, 409),
+        responses=error_responses(404, 409, 429),
     )
     async def retry_failed_job(
         request: Request, job_id: Identifier
@@ -1106,7 +1168,7 @@ def create_app(
     @app.post(
         "/v1/jobs/{job_id}/cancel",
         response_model=OperatorJob,
-        responses=error_responses(404, 409),
+        responses=error_responses(404, 409, 429),
     )
     async def cancel_unfinished_job(
         request: Request, job_id: Identifier
@@ -1117,8 +1179,7 @@ def create_app(
         request: Request, job_id: str, *, retry: bool
     ) -> OperatorJob | JSONResponse:
         # Who, then whether they may, then which Job.
-        caller = await authenticate(request)
-        require(caller.roles, Operation.RECOVER_JOBS)
+        caller = await permit(request, Operation.RECOVER_JOBS)
         request_id = request_id_from(request)
         if not CANONICAL_ID.fullmatch(job_id):
             return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)
@@ -1194,13 +1255,12 @@ def create_app(
         "/v1/sources",
         status_code=201,
         response_model=SourceView,
-        responses=error_responses(409, 413),
+        responses=error_responses(409, 413, 429),
         openapi_extra=body_schema(SourceRegistration),
     )
     async def register_source(request: Request) -> JSONResponse:
         # Who, then whether they may, then what they send.
-        caller = await authenticate(request)
-        require(caller.roles, Operation.CONFIGURE_SOURCES)
+        caller = await permit(request, Operation.CONFIGURE_SOURCES)
         registration = cast(
             SourceRegistration, await read_body(request, SourceRegistration)
         )
@@ -1263,14 +1323,13 @@ def create_app(
     @app.patch(
         "/v1/sources/{source_id}",
         response_model=SourceView,
-        responses=error_responses(404, 409, 413),
+        responses=error_responses(404, 409, 413, 429),
         openapi_extra=body_schema(SourceChanges),
     )
     async def change_source(
         request: Request, source_id: Identifier
     ) -> SourceView | JSONResponse:
-        caller = await authenticate(request)
-        require(caller.roles, Operation.CONFIGURE_SOURCES)
+        caller = await permit(request, Operation.CONFIGURE_SOURCES)
         request_id = request_id_from(request)
         if not CANONICAL_ID.fullmatch(source_id):
             return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)
@@ -1308,7 +1367,7 @@ def create_app(
     @app.post(
         "/v1/sources/{source_id}/enable",
         response_model=SourceView,
-        responses=error_responses(404),
+        responses=error_responses(404, 429),
     )
     async def enable_source(
         request: Request, source_id: Identifier
@@ -1318,7 +1377,7 @@ def create_app(
     @app.post(
         "/v1/sources/{source_id}/disable",
         response_model=SourceView,
-        responses=error_responses(404),
+        responses=error_responses(404, 429),
     )
     async def disable_source(
         request: Request, source_id: Identifier
@@ -1328,8 +1387,7 @@ def create_app(
     async def switch(
         request: Request, source_id: str, *, enabled: bool
     ) -> SourceView | JSONResponse:
-        caller = await authenticate(request)
-        require(caller.roles, Operation.CONFIGURE_SOURCES)
+        caller = await permit(request, Operation.CONFIGURE_SOURCES)
         request_id = request_id_from(request)
         if not CANONICAL_ID.fullmatch(source_id):
             return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)
@@ -1360,15 +1418,14 @@ def create_app(
                 "model": SynchronizationJobReport,
                 "description": "The Source's open Job; nothing new was queued",
             },
-            **error_responses(404, 409),
+            **error_responses(404, 409, 429),
         },
     )
     async def start_synchronization(
         request: Request, source_id: Identifier
     ) -> JSONResponse:
         # Who, then whether they may, then which Source.
-        caller = await authenticate(request)
-        require(caller.roles, Operation.START_SYNCHRONIZATION_RUNS)
+        caller = await permit(request, Operation.START_SYNCHRONIZATION_RUNS)
         request_id = request_id_from(request)
         if not CANONICAL_ID.fullmatch(source_id):
             return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)

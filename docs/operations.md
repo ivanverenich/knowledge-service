@@ -40,7 +40,8 @@ order:
 2. `make demo-db`: a separate `knowledge_service_demo` database, migrated,
    with the demo corpus in `deploy/open-webui/demo-corpus/` loaded and
    embedded (a fraction of a cent of OpenAI embeddings).
-3. `make api`: the API on `127.0.0.1:8000`.
+3. `make redis-up`, then `make api`: the API on `127.0.0.1:8000`. It
+   keeps rate limits in Redis and refuses to start without it.
 4. `make open-webui-up`, then open `http://localhost:3300` and choose
    "Continue with Keycloak". Port 3300 must be free: it is the realm's one
    redirect URI.

@@ -39,6 +39,8 @@ from knowledge_service.identity.context import Authenticator, ContextPolicy
 from knowledge_service.identity.oidc import OidcVerifier
 from knowledge_service.job_decisions import DatabaseJobDecisions
 from knowledge_service.job_reporting import DatabaseJobReports
+from knowledge_service.leases import lease_client
+from knowledge_service.rate_limits import RedisRateLimiter
 from knowledge_service.settings import Settings
 from knowledge_service.source_administration import DatabaseSourceAdministration
 from knowledge_service.synchronization_administration import (
@@ -53,6 +55,9 @@ ANSWER_POLICY = AbstentionPolicy(
     reranker=None, min_top_score=None, min_supported_share=1.0
 )
 READINESS_TIMEOUT_SECONDS = 2.0
+# A rate limit is checked before each costly request, so a Redis that hangs
+# must refuse quickly rather than hold the request for seconds.
+RATE_LIMIT_TIMEOUT_SECONDS = 0.5
 # uvicorn's loggers keep their own handlers and do not propagate, so their
 # lines would skip the telemetry filter.
 SERVER_LOGGERS = ("uvicorn", "uvicorn.error", "uvicorn.access")
@@ -82,9 +87,16 @@ def create_service(settings: Settings | None = None) -> FastAPI:
         raise ServiceConfigurationError("KNOWLEDGE_SERVICE_OIDC_ISSUER is required")
     if settings.model_api_key is None:
         raise ServiceConfigurationError("KNOWLEDGE_SERVICE_MODEL_API_KEY is required")
+    if settings.redis_url is None:
+        raise ServiceConfigurationError("KNOWLEDGE_SERVICE_REDIS_URL is required")
     runtime = create_database_runtime(settings)
     identity_http = httpx.AsyncClient(trust_env=False)
     openai = AsyncOpenAI(api_key=settings.model_api_key.get_secret_value())
+    limits_redis = lease_client(
+        settings.redis_url.get_secret_value(),
+        connect_timeout_seconds=RATE_LIMIT_TIMEOUT_SECONDS,
+        socket_timeout_seconds=RATE_LIMIT_TIMEOUT_SECONDS,
+    )
     answer_settings = AnswerSettings()
     embedding_settings = OpenAIEmbeddingSettings()
     answer_model = OpenAIAnswerModel(openai, answer_settings)
@@ -122,6 +134,7 @@ def create_service(settings: Settings | None = None) -> FastAPI:
         sources=DatabaseSourceAdministration(runtime),
         synchronizations=DatabaseSynchronizations(runtime),
         compatible_model=settings.compatible_model(),
+        rate_limiter=RedisRateLimiter(limits_redis),
     )
 
     @contextlib.asynccontextmanager
@@ -130,6 +143,7 @@ def create_service(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             await openai.close()
+            await limits_redis.aclose()
             await identity_http.aclose()
             await runtime.dispose()
 

@@ -64,7 +64,7 @@ make keycloak-up       Start the local Keycloak (creates its secrets once)
 make keycloak-down     Stop the local Keycloak, keeping its users and keys
 make keycloak-reset    Remove the local Keycloak, its volume, and its secrets
 make demo-db           Create and migrate the demo database, then load and embed the demo corpus
-make api               Serve the API on 127.0.0.1:8000 against the demo database
+make api               Serve the API on 127.0.0.1:8000 against the demo database (needs redis-up)
 make open-webui-up     Start the local Open WebUI on http://localhost:3300 (needs keycloak-up)
 make open-webui-down   Stop the local Open WebUI and keep its users and chats
 make open-webui-reset  Remove the local Open WebUI, its volume, and its secret
@@ -80,7 +80,7 @@ wait a minute or reset.
 
 To chat with the knowledge base in a browser, follow
 [Local Open WebUI](docs/operations.md#local-open-webui): `make keycloak-up`,
-`make demo-db`, `make api`, then `make open-webui-up`, and finish the one-time
+`make demo-db`, `make redis-up`, `make api`, then `make open-webui-up`, and finish the one-time
 admin setup described there.
 
 Example of a direct command: UV_CACHE_DIR=/tmp/uv-cache-rag-project make test-unit

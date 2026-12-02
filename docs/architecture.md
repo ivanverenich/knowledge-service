@@ -99,12 +99,13 @@ audit log with the operator as its actor.
 
 `service.create_service` is the composition root, the
 only code that picks real implementations: it refuses to start without
-`KNOWLEDGE_SERVICE_OIDC_ISSUER` or a model key, sends every log line,
+`KNOWLEDGE_SERVICE_OIDC_ISSUER`, a model key, or `KNOWLEDGE_SERVICE_REDIS_URL`, sends every log line,
 uvicorn's included, through `configure_telemetry`, and gives `create_app`
 the `OidcVerifier` for that issuer, the `AnswerStreamer` with
 `VectorEvidenceSource` (OpenAI embeddings), `OpenAIAnswerModel`,
 `ModelSupportJudge`, `CurrentCitations`, and `DatabaseAuditTrail`, the
-database-backed stores, and a readiness check that runs `SELECT 1` within
+database-backed stores, a `RedisRateLimiter` whose Redis calls give up
+after half a second, and a readiness check that runs `SELECT 1` within
 two seconds. Clients open on first use, so the process starts while a
 dependency is down, and close on shutdown. `make api` serves it with
 `uvicorn --factory`.
@@ -305,6 +306,18 @@ heartbeat later than the Job's finish time is pulled back to it. A worker
 presumed dead that ends an attempt its Job has moved past gets
 `AttemptNotCurrent`, so its whole transaction rolls back. Nothing here knows
 about queue messages; a later attempt never touches an earlier one's row.
+
+`rate_limits` holds how often one User may run one operation. Every
+Operation has a `RateLimit` in `LIMITS`: a burst allowed at once, then one
+more request each interval. `RedisRateLimiter` keeps one key per User and
+Operation, built only from the verified User ID, and decides in one Lua
+step with the same arithmetic as `decide` (GCRA), so two API processes
+never both take the last request. The key expires when the allowance is
+full again. `create_app` checks it in `permit`, after the role and before
+the ID or body, on every route that changes something or spends money,
+and in the chat completions adapter; reading routes are not limited. A
+refused request answers 429 `rate_limited` with `Retry-After`; a Redis
+that does not answer refuses it with 503, never lets it through.
 
 `leases` holds short-lived, owned locks in Redis. A lease is a key that
 expires on its own, holding its holder's random token; renewing and

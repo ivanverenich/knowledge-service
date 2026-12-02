@@ -11,6 +11,8 @@ import pytest
 from fastapi import FastAPI
 from pydantic import SecretStr
 
+from knowledge_service import service
+from knowledge_service.rate_limits import RedisRateLimiter
 from knowledge_service.service import (
     SERVER_LOGGERS,
     ServiceConfigurationError,
@@ -22,6 +24,7 @@ from knowledge_service.telemetry import TelemetryHandler, remove_telemetry
 # Port 1 on the loopback: nothing listens, so every connection fails at once.
 UNREACHABLE_DATABASE = "postgresql+psycopg://nobody:nothing@127.0.0.1:1/none"
 UNREACHABLE_ISSUER = "http://127.0.0.1:1/realms/none"
+UNREACHABLE_REDIS = "redis://127.0.0.1:1/0"
 
 
 @pytest.fixture(autouse=True)
@@ -45,6 +48,7 @@ def settings(**changes: Any) -> Settings:
         "database_url": SecretStr(UNREACHABLE_DATABASE),
         "model_api_key": SecretStr("not-a-real-key"),
         "oidc_issuer": UNREACHABLE_ISSUER,
+        "redis_url": SecretStr(UNREACHABLE_REDIS),
         "database_connect_timeout_seconds": 1,
     }
     values.update(changes)
@@ -78,6 +82,27 @@ def test_the_service_refuses_to_start_without_an_issuer() -> None:
 def test_the_service_refuses_to_start_without_a_model_key() -> None:
     with pytest.raises(ServiceConfigurationError, match="MODEL_API_KEY"):
         create_service(settings(model_api_key=None))
+
+
+def test_the_service_refuses_to_start_without_redis() -> None:
+    # Without Redis there is nowhere to keep rate limits.
+    with pytest.raises(ServiceConfigurationError, match="REDIS_URL"):
+        create_service(settings(redis_url=None))
+
+
+def test_the_service_keeps_rate_limits_in_redis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parts: dict[str, Any] = {}
+
+    def capture(**given: Any) -> FastAPI:
+        parts.update(given)
+        return FastAPI()
+
+    monkeypatch.setattr(service, "create_app", capture)
+    create_service(settings())
+
+    assert type(parts["rate_limiter"]) is RedisRateLimiter
 
 
 async def test_a_request_without_a_token_is_refused_not_unavailable() -> None:

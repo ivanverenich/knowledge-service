@@ -7,7 +7,7 @@ depends_on: ["M09-T09"]
 estimate: 90m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["rate-limit policy"]
-status: planned
+status: completed
 ---
 
 # M09-T10 — Apply identity-aware rate limits

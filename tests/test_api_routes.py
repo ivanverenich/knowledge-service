@@ -51,26 +51,26 @@ PROVIDER_FIELDS = frozenset(
 # Every error status each served route documents, beyond the common six.
 ROUTE_ERRORS = {
     ("POST", "/v1/questions"): {413, 429},
-    ("DELETE", "/v1/conversations/{conversation_id}"): set[int](),
+    ("DELETE", "/v1/conversations/{conversation_id}"): {429},
     (
         "PUT",
         "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
-    ): {404, 413},
+    ): {404, 413, 429},
     (
         "DELETE",
         "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
-    ): {404},
+    ): {404, 429},
     ("GET", "/v1/jobs/{job_id}"): {404},
     ("GET", "/v1/job-decisions"): set[int](),
-    ("POST", "/v1/jobs/{job_id}/retry"): {404, 409},
-    ("POST", "/v1/jobs/{job_id}/cancel"): {404, 409},
+    ("POST", "/v1/jobs/{job_id}/retry"): {404, 409, 429},
+    ("POST", "/v1/jobs/{job_id}/cancel"): {404, 409, 429},
     ("GET", "/v1/sources"): set[int](),
-    ("POST", "/v1/sources"): {409, 413},
+    ("POST", "/v1/sources"): {409, 413, 429},
     ("GET", "/v1/sources/{source_id}"): {404},
-    ("PATCH", "/v1/sources/{source_id}"): {404, 409, 413},
-    ("POST", "/v1/sources/{source_id}/enable"): {404},
-    ("POST", "/v1/sources/{source_id}/disable"): {404},
-    ("POST", "/v1/sources/{source_id}/synchronizations"): {404, 409},
+    ("PATCH", "/v1/sources/{source_id}"): {404, 409, 413, 429},
+    ("POST", "/v1/sources/{source_id}/enable"): {404, 429},
+    ("POST", "/v1/sources/{source_id}/disable"): {404, 429},
+    ("POST", "/v1/sources/{source_id}/synchronizations"): {404, 409, 429},
     ("GET", "/v1/sources/{source_id}/synchronizations"): {404},
 }
 GOOD = Route(
