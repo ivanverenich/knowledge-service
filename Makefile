@@ -8,7 +8,7 @@
 # Bare `make` shows the command menu.
 .DEFAULT_GOAL := do_good
 
-.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db api open-webui-up open-webui-down open-webui-reset check hooks-install hooks docs-check
+.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db api open-webui-up open-webui-down open-webui-reset openapi token check hooks-install hooks docs-check
 
 # ---------------------------------------------------------------------------
 # Command menu
@@ -218,6 +218,20 @@ open-webui-down: ## Stop the local Open WebUI and keep its users and chats
 open-webui-reset: ## Remove the local Open WebUI, its volume, and its secret
 	docker compose -p $(OPEN_WEBUI_PROJECT) down -v
 	rm -f deploy/open-webui/.env
+
+# ---------------------------------------------------------------------------
+# The published API contract (M09-T11)
+# ---------------------------------------------------------------------------
+
+openapi: ## Regenerate docs/api/openapi.json from the app
+	uv run python scripts/export_openapi.py
+
+# WHO, not USER or AS: the shell sets USER to your login name, and make
+# itself sets AS to the assembler. Only the token reaches stdout, so
+# TOKEN="$$(make -s token WHO=bob)" works.
+WHO ?= alice
+token: ## Print a five-minute access token for a local user (WHO=alice, bob, or carol)
+	@uv run python scripts/local_token.py '$(WHO)'
 
 # ---------------------------------------------------------------------------
 # Combined checks and git hooks

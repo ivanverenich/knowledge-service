@@ -13,6 +13,7 @@ from uuid import UUID, uuid4
 import anyio
 from fastapi import FastAPI, Path, Request, status
 from fastapi.exceptions import RequestValidationError
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -30,6 +31,7 @@ from knowledge_service.answering.streaming import (
     AnswerStream,
     AnswerStreamer,
 )
+from knowledge_service.api_routes import API_VERSION, documented
 from knowledge_service.compatibility.chat import (
     MAX_CHAT_BODY_BYTES,
     ChatCompletion,
@@ -492,6 +494,14 @@ def failure_response(
     return native_error(failure_refusal(kind), request_id)
 
 
+# The first lines of the OpenAPI document; the guide holds the rest.
+API_DESCRIPTION = (
+    "The native API of the knowledge service. Authentication, errors, "
+    "pagination, retries, and the Answer stream are described in "
+    "docs/api/README.md in the repository."
+)
+
+
 # Where the OpenAI-compatible adapter lives; a client's base URL ends here.
 COMPATIBLE_PREFIX = "/openai/v1"
 
@@ -645,8 +655,28 @@ def create_app(
     only tests use: `create_service` always passes one.
     """
     # No redirect from `/v1/x/` to `/v1/x`: a redirect answers before identity.
-    app = FastAPI(title="knowledge-service", redirect_slashes=False)
+    app = FastAPI(
+        title="knowledge-service",
+        version=API_VERSION,
+        description=API_DESCRIPTION,
+        redirect_slashes=False,
+    )
     offered_model = compatible_model or CompatibleModel()
+
+    def contract() -> dict[str, Any]:
+        """The OpenAPI document, built once, with the route table's additions."""
+        if app.openapi_schema is None:
+            app.openapi_schema = documented(
+                get_openapi(
+                    title=app.title,
+                    version=app.version,
+                    description=app.description,
+                    routes=app.routes,
+                )
+            )
+        return app.openapi_schema
+
+    app.openapi = contract
 
     async def admit(request: Request, operation: Operation) -> tuple[Caller, Question]:
         """The caller, their permission, then the Question, in that order.

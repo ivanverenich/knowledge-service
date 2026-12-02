@@ -159,11 +159,22 @@ pages. A paginated route takes `limit` (1 to 100, 50 by default) and
 `cursor`, both read after the role check, refuses any other query
 parameter, and answers
 `{"items": [...], "next_cursor": ...}`; `pagination` writes the cursor,
-which names the last item of the page, so a page never repeats or skips
-an item added in between, and checks every field of one that comes back.
+which names the last item of the page, and checks every field of one that
+comes back. Lists are newest first, so no item repeats and none that
+existed at the first page is skipped; an item added while a client pages
+sorts before that first page and shows on the next pass.
 Every `/v1` route documents its errors in OpenAPI with the one
 `ErrorResponse` shape. A provider's protocol is an adapter's business: no
-native route or schema uses its field names (ADR 0004).
+native route or schema uses its field names (ADR 0004). The routes check
+tokens and roles inside their handlers, so FastAPI cannot see either;
+`documented` adds them to the OpenAPI document the app serves: the bearer
+scheme on every served route, the row's summary, and the roles that permit
+its Operation. `API_VERSION` (`1.0.0`, its major number the one in `/v1`)
+is the contract's version. `api_contract.openapi_text` writes the document
+in one fixed spelling; `make openapi` saves it as `docs/api/openapi.json`,
+which is committed, and a test fails while the file and the app differ.
+The API guide, `docs/api/README.md`, is the consumer's view of the same
+contract, and its route table and examples are tested against it.
 
 `compatibility` is the OpenAI-compatible adapter. It lives under
 `/openai/v1`, so an OpenAI client's base URL ends there, outside the

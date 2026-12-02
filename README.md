@@ -29,6 +29,7 @@ The completed system will ingest local documents and Confluence, normalize conte
 - [Primary-source research](docs/research/primary-sources.md)
 - [Architectural decisions](docs/adr/README.md)
 - [Reference-project lessons](docs/reference-project-lessons.md)
+- [API guide and OpenAPI contract](docs/api/README.md)
 
 ## Scope guardrail
 
@@ -68,6 +69,8 @@ make api               Serve the API on 127.0.0.1:8000 against the demo database
 make open-webui-up     Start the local Open WebUI on http://localhost:3300 (needs keycloak-up)
 make open-webui-down   Stop the local Open WebUI and keep its users and chats
 make open-webui-reset  Remove the local Open WebUI, its volume, and its secret
+make openapi           Regenerate docs/api/openapi.json from the app
+make token             Print a five-minute local access token (WHO=alice, bob, or carol)
 ```
 
 The local Keycloak (`deploy/keycloak/`) serves the `knowledge-service` realm at

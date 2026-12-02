@@ -7,7 +7,7 @@ depends_on: ["M09-T10"]
 estimate: 75m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["API guide","OpenAPI artifact"]
-status: planned
+status: completed
 ---
 
 # M09-T11 — Publish interface contract documentation

@@ -11,10 +11,17 @@ from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
-from knowledge_service.roles import Operation
+from knowledge_service.roles import PERMISSIONS, Operation
 
 API_PREFIX = "/v1"
+# The version of the published contract. Its major number is the one in
+# API_PREFIX. Raise the minor number for an added route, field, or error
+# code; anything that breaks a working client needs a new major and prefix.
+API_VERSION = "1.0.0"
+# The name of the bearer token scheme in the OpenAPI document.
+BEARER = "bearer"
 # Words that end a path after an ID: one thing of that item, such as its
 # feedback, and something done to it, such as a retry. Every other word must
 # name a list, in the plural.
@@ -283,6 +290,37 @@ ROUTES: tuple[Route, ...] = (
 def served_routes() -> tuple[Route, ...]:
     """The rows the app must serve, in table order."""
     return tuple(route for route in ROUTES if route.status is RouteStatus.SERVED)
+
+
+def documented(document: dict[str, Any]) -> dict[str, Any]:
+    """FastAPI's OpenAPI `document`, plus what only the route table knows.
+
+    Each route checks its token and role inside its handler, so FastAPI
+    cannot see either. Every served route gets the bearer scheme, the
+    summary from its row, and the Application Roles that permit its
+    Operation. A served route missing from `document` raises `KeyError`,
+    and one whose Operation no role permits raises `ValueError`.
+    """
+    components: dict[str, Any] = document.setdefault("components", {})
+    components["securitySchemes"] = {
+        BEARER: {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"}
+    }
+    for route in served_routes():
+        operation: dict[str, Any] = document["paths"][route.path][route.method.lower()]
+        roles = ", ".join(
+            f"`{role}`"
+            for role, operations in PERMISSIONS.items()
+            if route.operation in operations
+        )
+        if not roles:
+            raise ValueError(f"no role permits {route.operation}")
+        operation["summary"] = route.summary
+        operation["description"] = (
+            f"Needs a bearer token with a role that permits `{route.operation}`: "
+            f"{roles}."
+        )
+        operation["security"] = [{BEARER: []}]
+    return document
 
 
 def route_problems(routes: Iterable[Route]) -> tuple[RouteProblem, ...]:
