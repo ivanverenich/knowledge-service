@@ -48,11 +48,13 @@ from knowledge_service.compatibility.models import (
     model_list,
 )
 from knowledge_service.contracts import (
+    AnswerRating,
     ErrorResponse,
     JobAttemptProgress,
     JobsNeedingDecision,
     OperatorJob,
     Question,
+    RatingRequest,
     SourceChanges,
     SourcePage,
     SourceRegistration,
@@ -60,12 +62,19 @@ from knowledge_service.contracts import (
     SynchronizationHistory,
     SynchronizationJobReport,
 )
+from knowledge_service.conversations import MessageFeedback, MessageRating
 from knowledge_service.errors import (
     FailureKind,
     classify_failure,
     policy_for,
 )
-from knowledge_service.identifiers import ConversationId, JobId, SourceId, UserId
+from knowledge_service.identifiers import (
+    ConversationId,
+    JobId,
+    MessageId,
+    SourceId,
+    UserId,
+)
 from knowledge_service.identity.context import (
     AuthenticationError,
     Caller,
@@ -150,6 +159,35 @@ class ConversationStore(Protocol):
     async def delete(
         self, *, owner_id: UserId, conversation_id: ConversationId, request_id: UUID
     ) -> None: ...
+
+
+class AnswerFeedback(Protocol):
+    """The caller's ratings of their own Answers.
+
+    `DatabaseAnswerFeedback` is the implementation. `rate` returns the
+    owner's rating after the call, and `remove` returns True; each returns
+    None or False when no live Answer of the owner's has this ID, whatever
+    the reason, so the response cannot tell the reasons apart.
+    """
+
+    async def rate(
+        self,
+        *,
+        owner_id: UserId,
+        conversation_id: ConversationId,
+        message_id: MessageId,
+        rating: MessageRating,
+        request_id: UUID,
+    ) -> MessageFeedback | None: ...
+
+    async def remove(
+        self,
+        *,
+        owner_id: UserId,
+        conversation_id: ConversationId,
+        message_id: MessageId,
+        request_id: UUID,
+    ) -> bool: ...
 
 
 class JobReports(Protocol):
@@ -571,6 +609,7 @@ def create_app(
     streamer: AnswerStreamer | None = None,
     authenticator: RequestAuthenticator | None = None,
     conversations: ConversationStore | None = None,
+    feedback: AnswerFeedback | None = None,
     job_reports: JobReports | None = None,
     job_decisions: JobDecisions | None = None,
     sources: SourceAdministration | None = None,
@@ -899,6 +938,85 @@ def create_app(
             logger.error("conversation delete failed: %s", type(error).__name__)
             return failure_response(kind=classify_failure(error), request_id=request_id)
         # The same whether it was deleted, missing, or another User's.
+        return Response(status_code=204)
+
+    @app.put(
+        "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
+        response_model=AnswerRating,
+        responses=error_responses(404, 413),
+        openapi_extra=body_schema(RatingRequest),
+    )
+    async def rate_own_answer(
+        request: Request, conversation_id: Identifier, message_id: Identifier
+    ) -> AnswerRating | JSONResponse:
+        # Who, then whether they may, then which Answer, then the rating.
+        caller = await authenticate(request)
+        require(caller.roles, Operation.MANAGE_OWN_CONVERSATIONS)
+        request_id = request_id_from(request)
+        if not (
+            CANONICAL_ID.fullmatch(conversation_id)
+            and CANONICAL_ID.fullmatch(message_id)
+        ):
+            return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)
+        rating = cast(RatingRequest, await read_body(request, RatingRequest))
+        if feedback is None:
+            return _feedback_unavailable(request_id)
+        try:
+            # The owner is the caller; nothing in the request can name another.
+            stored = await feedback.rate(
+                owner_id=caller.reader.user_id,
+                conversation_id=ConversationId.parse(conversation_id),
+                message_id=MessageId.parse(message_id),
+                rating=MessageRating(rating.rating),
+                request_id=request_id,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            logger.error("answer rating failed: %s", type(error).__name__)
+            return failure_response(kind=classify_failure(error), request_id=request_id)
+        if stored is None:
+            return _answer_not_found(request_id)
+        # Only the caller's own rating: never a count or another User's.
+        return AnswerRating(
+            message_id=stored.message_id.value,
+            rating=stored.rating.value,
+            rated_at=stored.rated_at,
+        )
+
+    @app.delete(
+        "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
+        status_code=204,
+        responses=error_responses(404),
+    )
+    async def remove_own_rating(
+        request: Request, conversation_id: Identifier, message_id: Identifier
+    ) -> Response:
+        caller = await authenticate(request)
+        require(caller.roles, Operation.MANAGE_OWN_CONVERSATIONS)
+        request_id = request_id_from(request)
+        if not (
+            CANONICAL_ID.fullmatch(conversation_id)
+            and CANONICAL_ID.fullmatch(message_id)
+        ):
+            return failure_response(kind=FailureKind.VALIDATION, request_id=request_id)
+        if feedback is None:
+            return _feedback_unavailable(request_id)
+        try:
+            found = await feedback.remove(
+                owner_id=caller.reader.user_id,
+                conversation_id=ConversationId.parse(conversation_id),
+                message_id=MessageId.parse(message_id),
+                request_id=request_id,
+            )
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            logger.error("rating removal failed: %s", type(error).__name__)
+            return failure_response(kind=classify_failure(error), request_id=request_id)
+        if not found:
+            return _answer_not_found(request_id)
+        # The same whether a rating was removed or there was none.
         return Response(status_code=204)
 
     @app.get(
@@ -1387,6 +1505,25 @@ def page_request(request: Request) -> tuple[int, str | None]:
     return (
         page_size(request.query_params.get("limit")),
         request.query_params.get("cursor"),
+    )
+
+
+def _feedback_unavailable(request_id: UUID) -> JSONResponse:
+    return error_response(
+        status_code=503,
+        code="feedback_unavailable",
+        message="Feedback is unavailable",
+        request_id=request_id,
+    )
+
+
+def _answer_not_found(request_id: UUID) -> JSONResponse:
+    # One answer for missing, another User's, deleted, and not an Answer.
+    return error_response(
+        status_code=404,
+        code="answer_not_found",
+        message="No such Answer",
+        request_id=request_id,
     )
 
 

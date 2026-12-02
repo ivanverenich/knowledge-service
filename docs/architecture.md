@@ -79,6 +79,12 @@ otherwise.
 `DatabaseConversationStore` (`answering.conversation_store`), which passes
 the token's User as the owner and returns nothing, so the response is the same whether the
 Conversation was deleted, missing, or another User's.
+`PUT` and `DELETE /v1/conversations/{conversation_id}/messages/{message_id}/feedback`
+require `manage_own_conversations` before they parse either ID, and rate or
+unrate through `DatabaseAnswerFeedback` (`answering.feedback_store`). Only an
+Answer in the caller's own live Conversation can be rated; every other case
+answers the same 404. The same rating twice changes nothing, and no rating
+is copied into evaluation or training data.
 `GET /v1/jobs/{job_id}` requires `start_synchronization_runs` before it
 parses the ID, and shows a synchronization Job with its newest attempt
 through `DatabaseJobReports` (`job_reporting`), read from one snapshot. A
@@ -435,7 +441,7 @@ The rules each table enforces:
 | `conversations` | `retention_deadline > created_at`; `last_message_at >= created_at`. |
 | `messages` | One Message per `(conversation_id, ordinal)`; only an assistant Message has an `outcome`: `answered`, `abstained`, or `failed`. |
 | `message_references` | One row per `(message_id, position)` and per `(message_id, chunk_id)`; `content_version >= 1`; removed with its Message. No foreign key to `chunks`, so a reference outlives the Chunk it names and History can tell that it is gone. |
-| `message_feedback` | One rating per `(message_id, user_id)`, replaced when the same User rates again. |
+| `message_feedback` | One rating per `(message_id, user_id)`, replaced when the same User rates again; through the API only the owner rates, and only an Answer; removed with its Message. |
 | `jobs` | A status that agrees with the timestamps it carries (a `cancelled` Job has a finish time, and keeps the start and error code it had, if any); a bounded attempt count; a capped error code; a retry time only on a failed Job with attempts left, never before it finished; at most one open Job (queued, running, or failed with a retry scheduled) per kind and target. |
 | `job_attempts` | One row per `(job_id, attempt)`, removed with its Job; a `heard_at` the database stamps on every report; a known stage, warnings, and outcome; counters never below zero; an outcome exactly when it has a finish time; a heartbeat no earlier than the start and no later than the finish. |
 | `audit_events` | An action, target kind, decision (`allowed` or `denied`), and outcome from fixed lists, with optional request and Synchronization Run IDs; no raw content: metadata keys are short names, string values one plain word, and the bag is capped at 1024 bytes. Rows are only ever inserted. |

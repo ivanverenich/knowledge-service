@@ -21,6 +21,7 @@ from knowledge_service.answering.abstention import AbstentionPolicy
 from knowledge_service.answering.audit_trail import DatabaseAuditTrail
 from knowledge_service.answering.conversation_store import DatabaseConversationStore
 from knowledge_service.answering.current_citations import CurrentCitations
+from knowledge_service.answering.feedback_store import DatabaseAnswerFeedback
 from knowledge_service.answering.openai_answering import (
     AnswerSettings,
     OpenAIAnswerModel,
@@ -115,6 +116,7 @@ def create_service(settings: Settings | None = None) -> FastAPI:
         streamer=streamer,
         authenticator=authenticator,
         conversations=DatabaseConversationStore(runtime),
+        feedback=DatabaseAnswerFeedback(runtime),
         job_reports=DatabaseJobReports(runtime),
         job_decisions=DatabaseJobDecisions(runtime),
         sources=DatabaseSourceAdministration(runtime),

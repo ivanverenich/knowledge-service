@@ -52,6 +52,14 @@ PROVIDER_FIELDS = frozenset(
 ROUTE_ERRORS = {
     ("POST", "/v1/questions"): {413, 429},
     ("DELETE", "/v1/conversations/{conversation_id}"): set[int](),
+    (
+        "PUT",
+        "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
+    ): {404, 413},
+    (
+        "DELETE",
+        "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
+    ): {404},
     ("GET", "/v1/jobs/{job_id}"): {404},
     ("GET", "/v1/job-decisions"): set[int](),
     ("POST", "/v1/jobs/{job_id}/retry"): {404, 409},

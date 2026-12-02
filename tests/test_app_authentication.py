@@ -439,7 +439,7 @@ ROUTES: dict[tuple[str, str], Operation | None] = {
 STORELESS = {("GET", "/openai/v1/models")}
 PROTECTED = [(route, operation) for route, operation in ROUTES.items() if operation]
 # The routes that may read a body, to check none is read before the role.
-WITH_BODY = [route for route, _ in PROTECTED if route[0] in ("POST", "PATCH")]
+WITH_BODY = [route for route, _ in PROTECTED if route[0] in ("POST", "PATCH", "PUT")]
 # A body each route accepts, so a permitted caller reaches the store.
 BODIES: dict[tuple[str, str], dict[str, Any]] = {
     ("POST", "/v1/sources"): {
@@ -448,6 +448,10 @@ BODIES: dict[tuple[str, str], dict[str, Any]] = {
         "display_name": "Handbook",
     },
     ("PATCH", "/v1/sources/{source_id}"): {"display_name": "Handbook"},
+    (
+        "PUT",
+        "/v1/conversations/{conversation_id}/messages/{message_id}/feedback",
+    ): {"rating": "up"},
     ("POST", "/openai/v1/chat/completions"): {
         "model": "knowledge-base",
         "messages": [{"role": "user", "content": QUESTION.text}],
@@ -463,6 +467,20 @@ class Deleting:
 
     async def delete(self, **request: Any) -> None:
         self.calls.append(request)
+
+
+class Rating:
+    """A feedback store that records each request, and finds no Answer."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict[str, Any]] = []
+
+    async def rate(self, **request: Any) -> None:
+        self.calls.append(request)
+
+    async def remove(self, **request: Any) -> bool:
+        self.calls.append(request)
+        return False
 
 
 class Reading:
@@ -543,6 +561,7 @@ def full_app(
     decisions: Deciding | None = None,
     sources: Configuring | None = None,
     synchronizations: Synchronizing | None = None,
+    feedback: Rating | None = None,
 ) -> Any:
     """The app with every endpoint wired, so every route is real."""
     return create_app(
@@ -553,6 +572,7 @@ def full_app(
         job_decisions=decisions or Deciding(),
         sources=sources or Configuring(),
         synchronizations=synchronizations or Synchronizing(),
+        feedback=feedback or Rating(),
     )
 
 
@@ -579,7 +599,7 @@ async def test_each_protected_route_admits_exactly_the_roles_that_permit_it(
 ) -> None:
     source, conversations = Source(), Deleting()
     jobs, decisions, sources = Reading(), Deciding(), Configuring()
-    synchronizations = Synchronizing()
+    synchronizations, feedback = Synchronizing(), Rating()
     token = verified(realm_access={"roles": sorted(roles)})
     app = full_app(
         source,
@@ -589,9 +609,10 @@ async def test_each_protected_route_admits_exactly_the_roles_that_permit_it(
         decisions,
         sources,
         synchronizations,
+        feedback,
     )
     method, path = route
-    for name in ("{conversation_id}", "{job_id}", "{source_id}"):
+    for name in ("{conversation_id}", "{message_id}", "{job_id}", "{source_id}"):
         path = path.replace(name, str(uuid4()))
 
     async with client(app) as http:
@@ -614,6 +635,7 @@ async def test_each_protected_route_admits_exactly_the_roles_that_permit_it(
         or decisions.calls
         or sources.calls
         or synchronizations.calls
+        or feedback.calls
     )
     assert bool(reached) is allowed
 

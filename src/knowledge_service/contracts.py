@@ -1,7 +1,7 @@
 """Pydantic models for the knowledge service."""
 
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -201,3 +201,19 @@ class SourcePage(BaseModel):
 
     items: list[SourceView]
     next_cursor: str | None
+
+
+class RatingRequest(BaseModel):
+    """The caller's rating of one of their Answers: thumbs up or down."""
+
+    model_config = _STRICT_BODY
+
+    rating: Literal["up", "down"]
+
+
+class AnswerRating(BaseModel):
+    """The caller's own current rating of one Answer, and nobody else's."""
+
+    message_id: UUID
+    rating: Literal["up", "down"]
+    rated_at: datetime

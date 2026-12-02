@@ -1,7 +1,8 @@
 """Store Conversations, their Messages, and feedback on them.
 
 The answering flow uses only the owner-scoped functions: `start_conversation`,
-`add_message`, `add_turn`, `read_conversation`, and `delete_conversation`.
+`add_message`, `add_turn`, `read_conversation`, `delete_conversation`,
+`rate_answer`, and `remove_rating`.
 Each takes the caller's `UserId` and puts it in the SQL itself, so another
 User's Conversation never leaves the database. They promise:
 
@@ -31,6 +32,11 @@ User's Conversation never leaves the database. They promise:
   past these functions can make its Conversation unreadable.
 - **Feedback is audited.** `rate_message` records who rated which Message,
   up or down, in the same transaction as the rating.
+- **One rating per owned Answer.** `rate_answer` and `remove_rating` act
+  only on an Answer in the owner's live Conversation; anything else, a
+  Question, an abstained reply, or another User's Answer, reads as missing.
+  The same rating twice writes nothing and records nothing; a change or a
+  removal records one event. A refused attempt records one `denied` event.
 - **Deletion is audited.** `delete_conversation` records one
   `conversation.deleted` event in the same transaction: `allowed` when it
   deleted the owner's Conversation, `denied` when there was nothing of
@@ -605,6 +611,194 @@ async def delete_conversation(
         ),
     )
     return deleted is not None
+
+
+async def rate_answer(
+    connection: AsyncConnection,
+    *,
+    owner_id: UserId,
+    conversation_id: ConversationId,
+    message_id: MessageId,
+    rating: MessageRating,
+    now: datetime,
+    request_id: UUID | None = None,
+) -> MessageFeedback | None:
+    """Set the owner's rating of one of their Answers; None if it is not one.
+
+    The same rating again changes nothing: no write, no new time, no event.
+    A new or changed rating records one `message.rated` event with it.
+    None means no live Answer of this owner has this ID; that attempt
+    records a `denied` event, the same for every reason.
+    """
+    if type(rating) is not MessageRating:
+        raise InvalidConversation("rating must be a MessageRating")
+    now = _utc(now)
+    _request(request_id)
+    if not await _owned_answer(connection, owner_id, conversation_id, message_id, now):
+        await _record_rating_event(
+            connection,
+            AuditAction.MESSAGE_RATED,
+            owner_id,
+            message_id,
+            now,
+            request_id,
+            rating=None,
+        )
+        return None
+    feedback = MessageFeedback(
+        message_id=message_id, user_id=owner_id, rating=rating, rated_at=now
+    )
+    statement = insert(message_feedback).values(_feedback_row(feedback))
+    statement = statement.on_conflict_do_update(
+        index_elements=["message_id", "user_id"],
+        set_={
+            "rating": statement.excluded.rating,
+            "rated_at": statement.excluded.rated_at,
+        },
+        # The same rating again: no update, so RETURNING gives no row.
+        where=message_feedback.c.rating != statement.excluded.rating,
+    ).returning(message_feedback.c.rating)
+    written = await connection.scalar(statement)
+    if written is None:
+        # The upsert locked the row, so it is still there to read.
+        record = (
+            (
+                await connection.execute(
+                    sa.select(message_feedback).where(
+                        message_feedback.c.message_id == message_id.value,
+                        message_feedback.c.user_id == owner_id.value,
+                    )
+                )
+            )
+            .mappings()
+            .one()
+        )
+        return _feedback_from(dict(record))
+    await _record_rating_event(
+        connection,
+        AuditAction.MESSAGE_RATED,
+        owner_id,
+        message_id,
+        now,
+        request_id,
+        rating=rating,
+    )
+    return feedback
+
+
+async def remove_rating(
+    connection: AsyncConnection,
+    *,
+    owner_id: UserId,
+    conversation_id: ConversationId,
+    message_id: MessageId,
+    now: datetime,
+    request_id: UUID | None = None,
+) -> bool:
+    """Remove the owner's rating of one of their Answers, if it has one.
+
+    Returns False when no live Answer of this owner has this ID, and records
+    a `denied` event. Removing a rating records one `message.rating_removed`
+    event with the rating it removed; an Answer with no rating records none.
+    """
+    now = _utc(now)
+    _request(request_id)
+    if not await _owned_answer(connection, owner_id, conversation_id, message_id, now):
+        await _record_rating_event(
+            connection,
+            AuditAction.MESSAGE_RATING_REMOVED,
+            owner_id,
+            message_id,
+            now,
+            request_id,
+            rating=None,
+        )
+        return False
+    removed = await connection.scalar(
+        sa.delete(message_feedback)
+        .where(
+            message_feedback.c.message_id == message_id.value,
+            message_feedback.c.user_id == owner_id.value,
+        )
+        .returning(message_feedback.c.rating)
+    )
+    if removed is not None:
+        await _record_rating_event(
+            connection,
+            AuditAction.MESSAGE_RATING_REMOVED,
+            owner_id,
+            message_id,
+            now,
+            request_id,
+            rating=MessageRating(removed),
+        )
+    return True
+
+
+async def _owned_answer(
+    connection: AsyncConnection,
+    owner_id: UserId,
+    conversation_id: ConversationId,
+    message_id: MessageId,
+    now: datetime,
+) -> bool:
+    """Whether `message_id` is an Answer in the owner's live Conversation.
+
+    A share lock on the Conversation's row holds a concurrent deletion back
+    until this transaction ends; a deletion that committed first is seen,
+    and the Answer reads as missing.
+    """
+    if type(message_id) is not MessageId or type(message_id.value) is not UUID:
+        raise InvalidConversation("message_id must be a MessageId")
+    found = await connection.scalar(
+        sa.select(messages.c.message_id)
+        .join(
+            conversations,
+            conversations.c.conversation_id == messages.c.conversation_id,
+        )
+        .where(
+            _live(owner_id, conversation_id, now),
+            messages.c.message_id == message_id.value,
+            messages.c.role == MessageRole.ASSISTANT.value,
+            messages.c.outcome == MessageOutcome.ANSWERED.value,
+        )
+        .with_for_update(read=True, of=conversations)
+    )
+    return found is not None
+
+
+async def _record_rating_event(
+    connection: AsyncConnection,
+    action: AuditAction,
+    owner_id: UserId,
+    message_id: MessageId,
+    now: datetime,
+    request_id: UUID | None,
+    *,
+    rating: MessageRating | None,
+) -> None:
+    """One event: `allowed` with the rating, or `denied` without one."""
+    await record_audit_event(
+        connection,
+        AuditEvent(
+            event_id=AuditEventId.new(),
+            occurred_at=now,
+            actor_id=owner_id,
+            action=action,
+            target_kind=AuditTargetKind.MESSAGE,
+            target_id=message_id.value,
+            decision=AuditDecision.DENIED if rating is None else AuditDecision.ALLOWED,
+            outcome=AuditOutcome.FAILED if rating is None else AuditOutcome.SUCCEEDED,
+            request_id=request_id,
+            run_id=None,
+            metadata={} if rating is None else {"rating": rating.value},
+        ),
+    )
+
+
+def _request(request_id: object) -> None:
+    if request_id is not None and type(request_id) is not UUID:
+        raise TypeError("request_id must be a UUID")
 
 
 def _live(

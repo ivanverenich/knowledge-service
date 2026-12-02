@@ -66,6 +66,7 @@ class AuditAction(StrEnum):
     SOURCE_UPDATED = "source.updated"
     SOURCE_ENABLED = "source.enabled"
     SOURCE_DISABLED = "source.disabled"
+    MESSAGE_RATING_REMOVED = "message.rating_removed"
 
 
 class AuditTargetKind(StrEnum):

@@ -7,7 +7,7 @@ depends_on: ["M09-T08"]
 estimate: 60m
 topics: ["rest","openai-compatible","open-webui"]
 deliverables: ["feedback endpoint"]
-status: planned
+status: completed
 ---
 
 # M09-T09 — Record thumbs feedback

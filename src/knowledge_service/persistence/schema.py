@@ -657,7 +657,8 @@ audit_events = sa.Table(
         " 'document.access_changed', 'synchronization.finished',"
         " 'message.rated', 'embedding_migration.started',"
         " 'embedding_migration.switched', 'job.retried', 'job.cancelled',"
-        " 'source.updated', 'source.enabled', 'source.disabled')",
+        " 'source.updated', 'source.enabled', 'source.disabled',"
+        " 'message.rating_removed')",
         name="ck_audit_events_action",
     ),
     sa.CheckConstraint(
