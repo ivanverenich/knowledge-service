@@ -19,3 +19,6 @@ build/
 !/artifacts/README.md
 !/artifacts/examples/
 !/artifacts/examples/harmless-summary.txt
+
+# Real evaluation data (repo is public; never commit)
+datasets/private/

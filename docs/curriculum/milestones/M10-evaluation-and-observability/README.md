@@ -5,7 +5,7 @@ Quality, security, latency, and cost become engineering constraints only when re
 | Task | Track | Estimate | Outcome |
 |---|---:|---:|---|
 | [M10-T01](M10-T01-version-evaluation-datasets.md) | critical | 90m | Version Evaluation Datasets |
-| [M10-T02](M10-T02-author-the-synthetic-company-corpus.md) | critical | 90m | Author the synthetic company corpus |
+| [M10-T02](M10-T02-import-the-private-confluence-corpus.md) | critical | 120m | Import the private Confluence corpus |
 | [M10-T03](M10-T03-snapshot-a-public-technical-corpus.md) | critical | 90m | Snapshot a public technical corpus |
 | [M10-T04](M10-T04-generate-candidate-evaluation-cases.md) | critical | 90m | Generate candidate Evaluation Cases |
 | [M10-T05](M10-T05-run-human-case-verification.md) | critical | 90m | Run human case verification |
