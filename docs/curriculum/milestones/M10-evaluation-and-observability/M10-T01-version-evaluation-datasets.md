@@ -7,7 +7,7 @@ depends_on: ["M09-T12"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["evaluation dataset schema"]
-status: planned
+status: completed
 ---
 
 # M10-T01 — Version Evaluation Datasets

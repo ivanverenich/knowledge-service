@@ -18,6 +18,19 @@ Target approximately 200 verified Evaluation Cases, balanced across English and 
 
 Synthetic generation proposes cases; a human verifies every retained case. A second bilingual reviewer calibrates 30–50 representative cases.
 
+### Dataset versions
+
+`knowledge_service.evaluation_datasets` defines the file format (schema version 1) and its rules. One dataset version is one JSON file; a release log beside it lists the SHA-256 of every released version's bytes, so a released version never changes: an edit is a new version whose `parent_version` is the one before. `load_dataset` refuses an unreleased version (`UnreleasedVersion`) and edited bytes (`ChangedVersion`).
+
+Each case names its split (`dev` for tuning, `test` held out), a family of related cases, the reader as a subject and group paths (the Authorization Context a token would give), the question and evidence languages, query class, difficulty, kind (`standard`, `permission`, `injection`), answerability, the expected, forbidden, and hostile evidence as Document path plus heading path, the claims with the evidence that supports each, its origin (written, or generated with generator and prompt version), and a reviewer pseudonym. Rules the loader enforces:
+
+- an answerable case names evidence, claims, and the evidence language; an unanswerable case names none;
+- a permission case names evidence its reader must not see, and an injection case names the hostile evidence (`IncompleteSecurityCase`);
+- a family stays in one split, and the same Question (ignoring case, spacing, and punctuation) never appears in both (`SplitLeakage`);
+- errors name fields, case IDs, and families, never a Question, claim, or heading.
+
+A dataset built on the private corpus keeps its file under `datasets/private/`; only its release log, which holds hashes, is committed.
+
 ## Metrics
 
 | Layer | Metrics |
