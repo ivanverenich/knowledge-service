@@ -32,7 +32,6 @@ from knowledge_service.ingestion.chunking import (
     reading_text,
 )
 from knowledge_service.ingestion.parsers.structure import (
-    BlockKind,
     Link,
     ParsedDocument,
     StructuralBlock,
@@ -71,8 +70,8 @@ class ChunkSource:
     `anchor` is the value to store as the Chunk's `source_anchor`: the
     location plus `#page=N` for a PDF, or `#offset=START-END` otherwise.
     `source_start` and `source_end` index the parsed text, for the blocks the
-    chunk covers. `table_header` is the table's first row when the chunk
-    starts partway through a table, so its rows can still be read.
+    chunk covers. A chunk that starts partway through a table needs no header
+    of its own: every table row names its columns.
     """
 
     excerpt: str
@@ -84,7 +83,6 @@ class ChunkSource:
     source_start: int
     source_end: int
     links: tuple[Link, ...]
-    table_header: str | None
 
 
 def chunk_sources(
@@ -177,12 +175,6 @@ def _describe(
         anchor = f"{location}#page={first.page}"
     else:
         anchor = f"{location}#offset={first.start}-{last.end}"
-    header = None
-    first_row = first.text.split("\n", 1)[0]
-    if first.kind is BlockKind.TABLE and chunk.start >= starts[chunk.first_block] + len(
-        first_row
-    ):
-        header = _display_text(first_row)
     return ChunkSource(
         excerpt=_excerpt(chunk.text),
         location=location,
@@ -193,7 +185,6 @@ def _describe(
         source_start=first.start,
         source_end=last.end,
         links=_links(blocks[chunk.first_block : chunk.last_block + 1], chunk.text),
-        table_header=header,
     )
 
 

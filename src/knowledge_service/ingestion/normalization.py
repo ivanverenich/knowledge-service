@@ -128,10 +128,10 @@ def _decoded(
 _PARSERS = {
     "text/plain": _Parser("text/1", _decoded(parse_text)),
     "text/markdown": _Parser(
-        f"markdown/1 markdown-it-py/{version('markdown-it-py')}",
+        f"markdown/2 markdown-it-py/{version('markdown-it-py')}",
         _decoded(parse_markdown),
     ),
-    "text/html": _Parser("html/1", _decoded(parse_html)),
+    "text/html": _Parser("html/2", _decoded(parse_html)),
     "application/pdf": _Parser(f"pdf/1 pypdf/{version('pypdf')}", parse_pdf),
 }
 

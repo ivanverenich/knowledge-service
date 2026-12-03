@@ -23,7 +23,7 @@
   },
   {
     "kind": "table",
-    "text": "a | b\nonly one cell | \none | two",
+    "text": "a: only one cell\na: one · b: two",
     "start": 150,
     "end": 209,
     "heading_level": null,

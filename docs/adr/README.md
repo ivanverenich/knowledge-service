@@ -15,3 +15,4 @@ These records capture decisions that are costly to reverse, surprising without c
 11. [Redis for ephemeral coordination only](0011-use-redis-for-ephemeral-coordination-only.md)
 12. [Application workflows own transaction boundaries](0012-application-workflows-own-transaction-boundaries.md)
 13. [Group code into packages by module](0013-group-code-into-packages-by-module.md)
+14. [Index tables as rows that name their columns](0014-index-tables-as-rows-that-name-their-columns.md)

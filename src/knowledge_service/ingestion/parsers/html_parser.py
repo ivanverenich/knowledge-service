@@ -3,7 +3,9 @@
 Scripts, styles, embedded content, navigation, and hidden elements are dropped
 with everything inside them. What remains becomes headings, paragraphs, list
 items, code, and tables, each with the source offsets of the HTML it came from.
-Only `http`, `https`, `mailto`, and relative link targets survive.
+Only `http`, `https`, `mailto`, and relative link targets survive. Tables
+become rows that name their columns, with merged cells filled in (see
+`tables`); a table inside a table cell is read as that cell's text.
 
 Elements may nest at most `MAX_DEPTH` deep. Real pages stay far below it, and
 the limit keeps parsing time linear in the size of the input.
@@ -21,6 +23,14 @@ from knowledge_service.ingestion.parsers.structure import (
     Link,
     ParsedDocument,
     StructuralBlock,
+)
+from knowledge_service.ingestion.parsers.tables import (
+    MAX_ROWSPAN,
+    MAX_TABLE_COLUMNS,
+    TableBudget,
+    TableCell,
+    render_table,
+    span,
 )
 
 MAX_CHARACTERS = 1_000_000
@@ -80,9 +90,12 @@ class _Buffer:
 @dataclass
 class _Table:
     start: int
-    rows: list[str] = field(default_factory=list[str])
-    cells: list[str] = field(default_factory=list[str])
+    rows: list[list[TableCell]] = field(default_factory=list[list[TableCell]])
+    cells: list[TableCell] = field(default_factory=list[TableCell])
+    row_open: bool = False
     cell: _Buffer | None = None
+    # The open cell's header flag, rowspan, and colspan.
+    cell_shape: tuple[bool, int, int] = (False, 1, 1)
     links: list[Link] = field(default_factory=list[Link])
 
 
@@ -101,6 +114,7 @@ class _BlockParser(HTMLParser):
         self._link_target: str | None = None
         self._link_parts: list[str] = []
         self._code_language: str | None = None
+        self._table_budget = TableBudget()
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         if tag in _VOID:
@@ -119,13 +133,24 @@ class _BlockParser(HTMLParser):
         self._close_implied(tag, position)
         if self._table is not None:
             self._stack.append((tag, position))
-            if tag in {"td", "th"}:
+            if tag in {"td", "th", "tr"} and self._nested_table():
+                self._append(" ")
+            elif tag in {"td", "th"}:
                 self._end_cell()
                 self._table.cell = _Buffer(start=position)
+                values = dict(attrs)
+                self._table.cell_shape = (
+                    tag == "th",
+                    span(values.get("rowspan"), limit=MAX_ROWSPAN),
+                    span(values.get("colspan"), limit=MAX_TABLE_COLUMNS) or 1,
+                )
             elif tag == "tr":
                 self._end_row()
+                self._table.row_open = True
             elif tag == "a":
                 self._open_link(dict(attrs))
+            elif tag in _BLOCKS and self._table.cell is not None:
+                self._append(" ")  # <p>one</p><p>two</p> must not read "onetwo"
             return
         if tag in _BLOCKS:
             self._flush(position)
@@ -220,12 +245,16 @@ class _BlockParser(HTMLParser):
         if tag == "a":
             self._close_link()
         if self._table is not None:
-            if tag in {"td", "th"}:
+            if tag in {"td", "th", "tr"} and self._nested_table():
+                self._append(" ")
+            elif tag in {"td", "th"}:
                 self._end_cell()
             elif tag == "tr":
                 self._end_row()
             elif tag == "table" and "table" not in self._open_tags():
                 self._end_table(end)
+            elif tag in _BLOCKS and self._table.cell is not None:
+                self._append(" ")
             return
         if tag in _BLOCKS:
             self._flush(end, closing=(tag, start))
@@ -235,6 +264,8 @@ class _BlockParser(HTMLParser):
     def _append(self, piece: str) -> None:
         if self._table is not None:
             if self._table.cell is None:
+                if not piece.strip():
+                    return  # indentation between cells is not a cell
                 self._table.cell = _Buffer(start=self._position())
             self._table.cell.parts.append(piece)
         else:
@@ -295,31 +326,43 @@ class _BlockParser(HTMLParser):
     def _open_tags(self) -> list[str]:
         return [tag for tag, _ in self._stack]
 
+    def _nested_table(self) -> bool:
+        """Whether the element being opened or closed sits in an inner table."""
+        return self._open_tags().count("table") > 1
+
     def _end_cell(self) -> None:
         table = self._table
         if table is None or table.cell is None:
             return
-        table.cells.append(_collapse("".join(table.cell.parts)))
+        header, rowspan, colspan = table.cell_shape
+        text = _collapse("".join(table.cell.parts))
+        table.cells.append(TableCell(text, header, rowspan, colspan))
         table.cell = None
+        table.cell_shape = (False, 1, 1)
 
     def _end_row(self) -> None:
         table = self._table
         if table is None:
             return
         self._end_cell()
-        if any(table.cells):
-            table.rows.append(" | ".join(table.cells))
+        # An empty row still counts: cells from rows above may span it.
+        if table.row_open or table.cells:
+            table.rows.append(table.cells)
         table.cells = []
+        table.row_open = False
 
     def _end_table(self, end: int) -> None:
         self._end_row()
         table, self._table = self._table, None
-        if table is None or not table.rows:
+        if table is None:
+            return
+        text = render_table(table.rows, self._table_budget)
+        if not text:
             return
         self.blocks.append(
             StructuralBlock(
                 kind=BlockKind.TABLE,
-                text="\n".join(table.rows),
+                text=text,
                 start=table.start,
                 end=end,
                 links=tuple(table.links),

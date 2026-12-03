@@ -72,7 +72,7 @@ def test_a_markdown_record_becomes_a_document_with_provenance() -> None:
     assert normalized.modified_at == MODIFIED
     assert normalized.size_bytes == len(content)
     assert normalized.access == PUBLIC
-    assert normalized.parser_version.startswith("markdown/1 markdown-it-py/")
+    assert normalized.parser_version.startswith("markdown/2 markdown-it-py/")
     assert [(block.kind, block.text) for block in normalized.parsed.blocks] == [
         (BlockKind.HEADING, "Onboarding"),
         (BlockKind.PARAGRAPH, "Read the security policy."),
@@ -89,8 +89,8 @@ def test_the_same_record_always_produces_the_same_document() -> None:
     ("media_type", "content", "expected_type", "parser_prefix"),
     [
         ("text/plain", b"Plain paragraph.", "text/plain", "text/1"),
-        ("Text/HTML; charset=utf-8", b"<p>Plain paragraph.</p>", "text/html", "html/1"),
-        ("application/xhtml+xml", b"<p>Plain paragraph.</p>", "text/html", "html/1"),
+        ("Text/HTML; charset=utf-8", b"<p>Plain paragraph.</p>", "text/html", "html/2"),
+        ("application/xhtml+xml", b"<p>Plain paragraph.</p>", "text/html", "html/2"),
         (
             "application/pdf",
             build_pdf(text_page((72, 720, "Plain paragraph."))),

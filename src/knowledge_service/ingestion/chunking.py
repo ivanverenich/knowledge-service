@@ -14,7 +14,10 @@ between blocks, starts a new chunk at a heading once the current chunk holds
 sits under: the headings above the block it begins in. A block that does not
 fit in `max_tokens`, alone or after a chunk still below `min_tokens`, falls
 back to fixed windows of that size, and that small chunk, such as a lone
-heading, joins the first window instead of standing alone.
+heading, joins the first window instead of standing alone. A table that does
+not fit is cut between its rows instead, as many whole rows per chunk as fit,
+without overlap: every row names its columns, so it needs no neighbour to make
+sense. Only a single row longer than `max_tokens` falls back to windows.
 
 Every chunk is reversible: `reading_text(parsed)[chunk.start:chunk.end]` is
 exactly the chunk's text, and `first_block` and `last_block` name the blocks
@@ -31,12 +34,13 @@ a model usually counts more.
 import unicodedata
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from knowledge_service.ingestion.parsers.structure import BlockKind, ParsedDocument
 
 # Raise when the cutting rules change, so vectors made under the old rules
 # belong to another index configuration.
-CHUNKER_VERSION = "structure/1"
+CHUNKER_VERSION = "structure/2"
 WINDOW_TOKENS = 256
 OVERLAP_TOKENS = 32
 MIN_TOKENS = 64
@@ -153,8 +157,9 @@ def chunk_by_structure(
             elif open_first >= 0:
                 chunks.append(_draft(text, tokens, starts, open_first, open_last))
                 open_first = -1
+            cut = _rows if block.kind is BlockKind.TABLE else _windows
             chunks.extend(
-                _windows(text, tokens, starts, first, stop, max_tokens, overlap_tokens)
+                cut(text, tokens, starts, first, stop, max_tokens, overlap_tokens)
             )
             continue
         if open_first >= 0 and (
@@ -215,6 +220,49 @@ def _windows(
         if last == stop - 1:
             break
         first = last + 1 - overlap_tokens
+    return chunks
+
+
+def _rows(
+    text: str,
+    tokens: list[tuple[int, int]],
+    starts: list[int],
+    first: int,
+    stop: int,
+    max_tokens: int,
+    overlap_tokens: int,
+) -> list[DraftChunk]:
+    """Cut `tokens[first:stop]` between lines, as many whole lines per chunk as fit.
+
+    A table's lines are its rows. A line longer than `max_tokens` is cut into
+    windows of its own. Ordinals start at 0; the caller renumbers.
+    """
+    breaks = [
+        index
+        for index in range(first + 1, stop)
+        if "\n" in text[tokens[index - 1][1] : tokens[index][0]]
+    ]
+    chunks: list[DraftChunk] = []
+    open_first = first
+    for line_first, line_stop in pairwise([first, *breaks, stop]):
+        if line_stop - open_first > max_tokens and line_first > open_first:
+            chunks.append(_draft(text, tokens, starts, open_first, line_first - 1))
+            open_first = line_first
+        if line_stop - open_first > max_tokens:
+            chunks.extend(
+                _windows(
+                    text,
+                    tokens,
+                    starts,
+                    open_first,
+                    line_stop,
+                    max_tokens,
+                    overlap_tokens,
+                )
+            )
+            open_first = line_stop
+    if open_first < stop:
+        chunks.append(_draft(text, tokens, starts, open_first, stop - 1))
     return chunks
 
 

@@ -94,7 +94,7 @@
   },
   {
     "kind": "table",
-    "text": "Tool | Version\nuv | 0.9\nPython | 3.14",
+    "text": "Tool: uv · Version: 0.9\nTool: Python · Version: 3.14",
     "start": 236,
     "end": 330,
     "heading_level": null,

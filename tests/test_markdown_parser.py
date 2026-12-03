@@ -92,3 +92,53 @@ def test_content_over_the_limit_raises_a_typed_error() -> None:
 def test_a_heading_block_requires_a_level() -> None:
     with pytest.raises(InvalidBlock, match="heading level"):
         StructuralBlock(kind=BlockKind.HEADING, text="Title", start=0, end=7)
+
+
+def test_an_html_table_is_kept_with_merged_cells_filled_in() -> None:
+    table = (
+        "<table><tbody><tr><th><p>Operation</p></th><th>Field</th></tr>"
+        '<tr><td rowspan="2"><h3>Buy 1</h3></td><td>Date</td></tr>'
+        "<tr><td><p>can</p><p>be empty</p></td></tr></tbody></table>"
+    )
+    parsed = parse_markdown(f"# Rules\n\n{table}\n\nAfter.\n")
+
+    _, block, _ = parsed.blocks
+
+    assert block.kind is BlockKind.TABLE
+    assert block.text == (
+        "Operation: Buy 1 · Field: Date\nOperation: Buy 1 · Field: can be empty"
+    )
+    assert parsed.text[block.start : block.end] == table
+
+
+def test_raw_html_other_than_tables_is_still_dropped() -> None:
+    source = (
+        "<div>hidden note</div>\n\n"
+        "<table><tr><td>kept <script>alert(1)</script><style>p{}</style></td>"
+        '<td><a href="javascript:alert(1)">link</a></td></tr></table>\n'
+    )
+
+    [block] = parse_markdown(source).blocks
+
+    assert block.text == "kept | link"
+    assert block.links == ()
+
+
+def test_an_html_table_inside_a_list_gets_the_whole_html_span() -> None:
+    parsed = parse_markdown("- item\n\n  <table><tr><td>cell</td></tr></table>\n")
+
+    table = parsed.blocks[-1]
+
+    assert table.text == "cell"
+    assert "<table>" in parsed.text[table.start : table.end]
+
+
+def test_a_table_inside_a_table_cell_is_read_as_the_cells_text() -> None:
+    source = (
+        "<table><tr><th>Rule</th></tr><tr><td>see "
+        "<table><tr><td>inner</td><td>cells</td></tr></table></td></tr></table>\n"
+    )
+
+    [block] = parse_markdown(source).blocks
+
+    assert block.text == "Rule: see inner cells"

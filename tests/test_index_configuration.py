@@ -287,7 +287,7 @@ def test_the_chunker_rules_are_pinned_to_the_chunker_version() -> None:
         chunking.CHUNKER_VERSION,
         chunking.MAX_TOKEN_CHARACTERS,
         chunking.BLOCK_SEPARATOR,
-    ) == ("structure/1", 32, "\n\n")
+    ) == ("structure/2", 32, "\n\n")
 
 
 def test_the_chunker_settings_are_the_ones_reconciling_uses(

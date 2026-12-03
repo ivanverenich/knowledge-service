@@ -224,3 +224,34 @@ def test_every_structured_chunking_is_bounded_reversible_and_complete(
         assert len(inside) == chunk.token_count <= maximum
         covered.update(inside)
     assert covered == set(every_token)
+
+
+def test_a_table_over_the_maximum_is_cut_between_rows() -> None:
+    rows = "".join(f"| tool{n} | {n}.0 | note {n} |\n" for n in range(40))
+    parsed = parse_markdown("# Tools\n\n| Tool | Version | Note |\n|-|-|-|\n" + rows)
+    text = reading_text(parsed)
+
+    chunks = chunk_by_structure(parsed, min_tokens=8, max_tokens=40, overlap_tokens=4)
+
+    assert len(chunks) > 2
+    for chunk in chunks:
+        assert chunk.token_count <= 40
+        assert chunk.start == 0 or text[chunk.start - 1] == "\n"  # starts a row
+        assert chunk.end == len(text) or text[chunk.end] == "\n"  # ends a row
+    rows_seen = [
+        line for chunk in chunks for line in chunk.text.splitlines() if "Tool: " in line
+    ]
+    assert len(rows_seen) == 40  # every row once: no overlap
+
+
+def test_a_table_row_over_the_maximum_falls_back_to_windows() -> None:
+    long_row = " ".join(f"word{n}" for n in range(30))
+    parsed = parse_markdown(
+        f"| A | B |\n|-|-|\n| short | row |\n| {long_row} | end |\n"
+    )
+
+    chunks = chunk_by_structure(parsed, min_tokens=2, max_tokens=10, overlap_tokens=2)
+
+    assert chunks[0].text == "A: short · B: row"
+    assert all(chunk.token_count <= 10 for chunk in chunks)
+    assert chunks[-1].text.endswith("B: end")

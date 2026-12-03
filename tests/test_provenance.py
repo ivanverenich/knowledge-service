@@ -231,17 +231,17 @@ def test_joiners_that_scripts_need_are_kept() -> None:
     assert source.excerpt == word
 
 
-def test_a_window_inside_a_table_carries_the_table_header() -> None:
+def test_a_window_inside_a_table_still_names_the_columns() -> None:
     rows = "".join(f"| tool{number} | {number}.0 |\n" for number in range(30))
     parsed = parse_markdown("| Tool | Version |\n| --- | --- |\n" + rows)
     chunks = chunk_document(parsed, window_tokens=40, overlap_tokens=0)
 
     sources = chunk_sources(parsed, chunks, external_id="tools.md")
 
-    assert sources[0].table_header is None
-    assert [source.table_header for source in sources[1:]] == ["Tool | Version"] * (
-        len(sources) - 1
-    )
+    assert len(sources) > 1
+    for source in sources:
+        assert "Tool: tool" in source.excerpt
+        assert "Version: " in source.excerpt
 
 
 @pytest.mark.parametrize(

@@ -57,7 +57,8 @@ def test_every_block_points_back_at_its_source(name: str) -> None:
     for block in parsed.blocks:
         source = parsed.text[block.start : block.end]
         assert source
-        assert block.text.split()[0] in source
+        # A table row starts with a column label, such as "Tool:".
+        assert block.text.split()[0].removesuffix(":") in source
 
 
 def test_offsets_span_the_whole_element() -> None:
