@@ -31,6 +31,14 @@ Each case names its split (`dev` for tuning, `test` held out), a family of relat
 
 A dataset built on the private corpus keeps its file under `datasets/private/`; only its release log, which holds hashes, is committed.
 
+### Evaluation corpus
+
+The Ukrainian corpus is the learner's real Confluence export, kept in the Git-ignored `datasets/private/confluence/`. Its text never enters Git, logs, or evidence. What is committed is the proof of which text a run used: `datasets/confluence/manifest.json` lists, per Document, its page ID, page version, a SHA-256 of its title, its size, a SHA-256 of its normalized text, its group, and its `stale` and `stub` flags, plus the excluded pages and the synthetic add-on. A dataset pins the corpus by this file's SHA-256 (`CorpusPin`).
+
+`knowledge_service.evaluation_corpus` reads the export. It cuts off the front matter, keeps the text exactly (no Unicode normalization, so mixed-script identifiers stay as exported), excludes empty section containers, flags stubs (50 words or fewer) and pages titled "Видалити…" (stale copies, kept for currency cases), and gives each Document exactly one group from `datasets/confluence/access.json`. `make eval-corpus` refuses an export that differs from the manifest, naming the Document, then ingests it with the add-on into its own database without embedding. `make eval-corpus-manifest` rewrites the manifest on purpose after a re-export.
+
+`datasets/confluence-addon/` holds invented pages for what the real ones lack: a public/private twin, prompt injection in prose and in a table cell, and a contradiction pair. English material comes from the public corpus of M10-T03.
+
 ## Metrics
 
 | Layer | Metrics |

@@ -8,7 +8,7 @@
 # Bare `make` shows the command menu.
 .DEFAULT_GOAL := do_good
 
-.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db api open-webui-up open-webui-down open-webui-reset openapi token check hooks-install hooks docs-check
+.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db eval-corpus eval-corpus-manifest api open-webui-up open-webui-down open-webui-reset openapi token check hooks-install hooks docs-check
 
 # ---------------------------------------------------------------------------
 # Command menu
@@ -195,6 +195,26 @@ demo-db: ## Create and migrate the demo database, then load and embed the demo c
 	@$(DEMO_URL); \
 	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" uv run alembic upgrade head && \
 	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" uv run python scripts/seed_demo_corpus.py
+
+# The evaluation corpus gets a database of its own, beside the demo one and
+# never the test database. EVAL_DATABASE_URL replaces the built URL.
+EVAL_DB ?= knowledge_service_eval
+EVAL_URL = url="$${EVAL_DATABASE_URL:-}"; \
+	if [ -z "$$url" ]; then \
+		url="$$(uv run python scripts/test_database_url.py $(TEST_DB_CONTAINER))" || exit 1; \
+		url="$${url%/*}/$(EVAL_DB)"; \
+	fi
+
+eval-corpus: ## Check the private corpus against its manifest, then ingest it into its own database
+	@if [ -z "$$EVAL_DATABASE_URL" ]; then \
+		docker exec $(TEST_DB_CONTAINER) sh -c 'psql -U "$$POSTGRES_USER" -d postgres -Atc "SELECT datname FROM pg_database" | grep -qx $(EVAL_DB) || createdb -U "$$POSTGRES_USER" $(EVAL_DB)' || exit 1; \
+	fi
+	@$(EVAL_URL); \
+	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" uv run alembic upgrade head && \
+	KNOWLEDGE_SERVICE_DATABASE_URL="$$url" uv run python scripts/import_private_corpus.py
+
+eval-corpus-manifest: ## Rewrite the committed corpus manifest from the private export
+	uv run python scripts/import_private_corpus.py --write-manifest
 
 # From .venv directly, like the worker, so Ctrl+C stops uvicorn gracefully.
 # No access log: telemetry would redact each line to nothing (M07-T12).

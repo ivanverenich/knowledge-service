@@ -1,0 +1,1101 @@
+{
+  "addon": [
+    {
+      "document": "addon/bank-statements/hrafik-zavantazhennia-vypysok.md",
+      "group": "bank-statements",
+      "sha256": "701da326ea5ea68bee537ef684bfde46dbd32cd055512af5c8103999181fdb05",
+      "size_bytes": 381
+    },
+    {
+      "document": "addon/bank-statements/rehlament-roznesennia-vypysok.md",
+      "group": "bank-statements",
+      "sha256": "4eee85b9e6dc2e36cbe9e1e9fbc8a4bdf559ae8cc1c947545c4c9b68654b33cf",
+      "size_bytes": 307
+    },
+    {
+      "document": "addon/currency/kursy-dlia-zaiav.md",
+      "group": "currency",
+      "sha256": "eb8cb5fd0a633388f9a0efd36435990b96eac738d6cec0326b303454ca2da5be",
+      "size_bytes": 716
+    },
+    {
+      "document": "addon/payments/pryznachennia-platezhu.md",
+      "group": "payments",
+      "sha256": "b0214e9bd490b00534f3219dce4e7eb69e854895f878cfa5719070183cd6d02b",
+      "size_bytes": 597
+    },
+    {
+      "document": "addon/public/limit-pidpysu-platezhiv.md",
+      "group": null,
+      "sha256": "926366798b4771c75d98a71e61ee84920a9d2a97a3e6739c1ab29ea1fe042b01",
+      "size_bytes": 488
+    },
+    {
+      "document": "addon/treasury/limit-pidpysu-platezhiv.md",
+      "group": "treasury",
+      "sha256": "7d09fc2274ecb33d18f8e4a3ef0c67fd7681632116bc5b68bc79b819c5dcc6e7",
+      "size_bytes": 532
+    }
+  ],
+  "corpus": "confluence-banking-uk",
+  "documents": [
+    {
+      "document": "confluence/144705027",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705027",
+      "page_version": 13,
+      "size_bytes": 2074,
+      "source_url_sha256": "0acd0d6ac8b131d4a8345ec4f28550683c6edd9b0fbacb0c7717f01a63bd027d",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "3048dff2eeb92dfdbdf79ab2ea171e1be8fe1b8ce79fd00cb62a7f8823194b03",
+      "title_sha256": "ba551d0b6e2b2d1f857cd53e486d2b98b5b3caa50172041c193f381e75b69246"
+    },
+    {
+      "document": "confluence/144705105",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705105",
+      "page_version": 9,
+      "size_bytes": 251,
+      "source_url_sha256": "e03f4e32db3d86391f67c2d21631946ca69980b1f81b8742421f4e06dd390e18",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "f50bf5cea6bef4bc6c126c55393dd532bd4ce1a5710bb1006cf7551a2a41b6c8",
+      "title_sha256": "5a81db348bc35ec4ac8e14e1dd8c7fd046a55026db24255d4196a40004324fe9"
+    },
+    {
+      "document": "confluence/144705131",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705131",
+      "page_version": 5,
+      "size_bytes": 220,
+      "source_url_sha256": "11ab2d0524626b31f48a2a39a68a8d14e13382e39ef8ca384aba83eb54a08811",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "ef33a340fbb6511f641c08d8a38e1779652263c044be03ce9e5cb2a6d4539ad7",
+      "title_sha256": "66f2963606312df09b821f578868f98c17f27806d302193c705b5f492910e2c0"
+    },
+    {
+      "document": "confluence/144705146",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705146",
+      "page_version": 4,
+      "size_bytes": 224,
+      "source_url_sha256": "cc9c5c2ec44b95f5147d5e017e44e4bb7804500ae37ada6f8fe639c896921744",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "ccecdffc2da0385db2da7f025bed5670d08277d719aee1df9d4352ffd99e633f",
+      "title_sha256": "6165cca7a9d8f449bf84e95044526ef10b3d745b2e19145c1243e5ce59f83b93"
+    },
+    {
+      "document": "confluence/144705157",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705157",
+      "page_version": 14,
+      "size_bytes": 161,
+      "source_url_sha256": "41bc8c5ff99f556a538668aa6c9868c944267e6931213b8143a662562eb953a6",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "33256080ddef2c420d37702d73c23dc3e39583d965995abd064fa5cbc72c365f",
+      "title_sha256": "062357cea9f3d9fd49b410f05bb2de665a46ee4f83aea3dac4b6117e77f02c1a"
+    },
+    {
+      "document": "confluence/144705170",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705170",
+      "page_version": 3,
+      "size_bytes": 223,
+      "source_url_sha256": "c04ce4cebb2519ccc6d50b7b917c4a5dd6a38cc0ae4c571857432bab8d97b81e",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "294dc8c6f1c536f88bfa9a4948e3456f0a1896be2be14ebd0231e465b32c6bc3",
+      "title_sha256": "275d4e27482f8f1501c9972c15e8bae631708e6bd72e5ef79d11e077f269d3e9"
+    },
+    {
+      "document": "confluence/144705173",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705173",
+      "page_version": 95,
+      "size_bytes": 67181,
+      "source_url_sha256": "16d71e7767b4ac6a676005d16cc5b2a6e44bf2537088309d772f072189309ba4",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "8e56a2c795108628351a5ef546d1d3e802b23424cf53504ab462db35db240e71",
+      "title_sha256": "8d03c83c70de368c464d6069ecb9a771643a55e7da6ba632ab19a0f23d8ad4da"
+    },
+    {
+      "document": "confluence/144705221",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705221",
+      "page_version": 3,
+      "size_bytes": 125,
+      "source_url_sha256": "9f7de8e28f1d40325b1df5364322a3acb72689a11c189a7ea9b9389674a26bf2",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "ebe611e660b4264fe7a6bd3e966f9534eee0bbb5024f86df7eb96ca29477ffa1",
+      "title_sha256": "80f4d02e5fe712fa7d324739a488d64387fd04e0eff9c0c3f6f4944b4537b292"
+    },
+    {
+      "document": "confluence/144705809",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705809",
+      "page_version": 3,
+      "size_bytes": 1988,
+      "source_url_sha256": "6f5bf77a1a309dace1fe9e774cdfd86435f1522a45a1eb18b42865f6f324f137",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "f430d6db8044daa5f4242ba19e9a735ea9742d9b9a9e046af0886b060ff97b13",
+      "title_sha256": "b6acd4999b011670e63a650a980a448245077faa40a80ade82908e3eb9c5350e"
+    },
+    {
+      "document": "confluence/144705813",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705813",
+      "page_version": 3,
+      "size_bytes": 226,
+      "source_url_sha256": "9e2ba17a339e07fabef8d9e4c49d8aaec58a577ec72c0f2bc2751c61bf253a24",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "323681d8ec43f08d679b0bd75c5c5e435f71e8643e8237457231505b97f05bd2",
+      "title_sha256": "9911ed0685100e5cb79aa3f9dd604799010dd0a5eb9bf0f857bf61b1cd838d2a"
+    },
+    {
+      "document": "confluence/144705815",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705815",
+      "page_version": 3,
+      "size_bytes": 226,
+      "source_url_sha256": "e5db30aa49bbd51998afc42ec753bfd17f7368321bc9d924a42465b4cf8c6e35",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "217a495097c9616ca6673628a0ab82cd3aaa14c0544e3cb57dcbb2fdb2316e98",
+      "title_sha256": "a8925b06c016f15a8e9333305cc691de7327daa13ca282a63654672a1564fc8b"
+    },
+    {
+      "document": "confluence/144705817",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705817",
+      "page_version": 3,
+      "size_bytes": 257,
+      "source_url_sha256": "6ea9797eb31014844adfc111bf898c93fea0235398d2867059fdf5d876f39f13",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "97c7e502c63e1f6029189142beb9f60b3266363d8975a6f9de77a1a1b43d7fef",
+      "title_sha256": "46310a32697085b2e46bd856f595110edced5cb415a3c700a18fd6b61eb10ff9"
+    },
+    {
+      "document": "confluence/144705824",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705824",
+      "page_version": 12,
+      "size_bytes": 820,
+      "source_url_sha256": "fd1213ea965510a52fe72afe9a02749e2c89e0e829111a045af2e43fd4b98999",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "be23e159bc023d82279177b2778db885c9ff231d300c6597512636a9575a4d31",
+      "title_sha256": "07eda04ad0ffb95cbf3ef5e2cefc21cd209e841026de30b5aadb2f3c331b3529"
+    },
+    {
+      "document": "confluence/144705827",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705827",
+      "page_version": 6,
+      "size_bytes": 2214,
+      "source_url_sha256": "e8bdd1965d18c10b0fcbc7c8d2fd8e1646e278271f292a62878e0cd6f4863104",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "39039d96110f7691868f506607c8669b889228f2116958ddc9808f8c72a65afc",
+      "title_sha256": "90fe742b8e669991b1384b9ba25c9bf84782484014db981127569cb84b070983"
+    },
+    {
+      "document": "confluence/144705829",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144705829",
+      "page_version": 164,
+      "size_bytes": 240461,
+      "source_url_sha256": "56b9d97621a404fc8ed010c086a11c19e98be75465fb7db4c27c43b3413d43fe",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "2d21859f2585dde1eec0a2b8ca18257a23af55506678bd57f2911aefb2609999",
+      "title_sha256": "f3d70185beef0ad0ebd561ef2d0ddc7fac793077d8224bfe4d1cdfe826120cf1"
+    },
+    {
+      "document": "confluence/144706743",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706743",
+      "page_version": 3,
+      "size_bytes": 161,
+      "source_url_sha256": "fad622670cab721f3e8366065b58e3469ed3f45bcb892aa1e78ae1136210b2ee",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "7ca34fea404c018dc44ba51bc8bb35135a416b4ef2ff00146892ca22c37b2390",
+      "title_sha256": "849e51cda0177820c137a930968adcfbe366202900db0a01a1077369220fb3c5"
+    },
+    {
+      "document": "confluence/144706763",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706763",
+      "page_version": 2,
+      "size_bytes": 224,
+      "source_url_sha256": "d11907a9dd967872eca65ee5d9365f000863b86af942ba1df02487df9a2af223",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "ecd8a89cadc24c008fc6845193219bb237319d0a2eec3c387964d1e09e872104",
+      "title_sha256": "c23c058cfd9023b6c64d161fed6dbb02e733d1821db65da7eba9cac7df27f733"
+    },
+    {
+      "document": "confluence/144706770",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706770",
+      "page_version": 3,
+      "size_bytes": 208,
+      "source_url_sha256": "6122ff522cc2d527e4cb6380d93dbf959e7be2998b127357d4f1875c34c385fb",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "258270cf04274c9347dac1ec84ff9e3c0361b6117b80c331d27b0aac46a1a8b5",
+      "title_sha256": "fe8f5a0d32f9eb9972e3b99c2c7d4a2028b0d7e89b2c4f1ba09e90dbecf88558"
+    },
+    {
+      "document": "confluence/144706777",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706777",
+      "page_version": 2,
+      "size_bytes": 189,
+      "source_url_sha256": "3bab5a74b6d996af4ea412cb03e86782a91ba64157b3007ae186ee5194f3a329",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "f0a32cbf2be6b9743280916a5d3a85327dac00b8dcb97a2950e6486ccfcb16cd",
+      "title_sha256": "e7be9c8edbe1cef8476319fc0b291d7ef1bac211a931e2169178e596aec7c19c"
+    },
+    {
+      "document": "confluence/144706792",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706792",
+      "page_version": 3,
+      "size_bytes": 186,
+      "source_url_sha256": "56439de10282b707dd96bbe93afb285a6eb445d3f813df3ebc05f7644ed40207",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "b50fd1573865881329958337f9fa99b2bdd75a1db00eae1923b2f50bceede443",
+      "title_sha256": "49c6e5b11da787afc1efcdd83bd84bb30c952b1909e2a66bf16993dd7b6f84da"
+    },
+    {
+      "document": "confluence/144706797",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706797",
+      "page_version": 2,
+      "size_bytes": 187,
+      "source_url_sha256": "795dfda106edf2c8a047ea24d43fd437f3c31148039e634187de6ef67a2856a1",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "c1dcad80ad643b4db3a30c5239e27c7fe9e6e988720d1adeb50123855d0d5023",
+      "title_sha256": "1ee5b3068e54b89c8c7a1f298974aad5cf83fd2dfe28d8dbe0e3b423344d144c"
+    },
+    {
+      "document": "confluence/144706801",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706801",
+      "page_version": 2,
+      "size_bytes": 188,
+      "source_url_sha256": "6235812039e23b3ef6605a77c7ad54419eac1b471738bbb3a1aa3ad5436829bf",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "20cb4bc3f427c9437a4a249fdcc497e59f8e996b7428064fb6f391a29ace8e9f",
+      "title_sha256": "c349af0166d8d4bdd9c306afc4945d59bdeed445ea0ea585b8ccf8ed6a771e80"
+    },
+    {
+      "document": "confluence/144706803",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706803",
+      "page_version": 2,
+      "size_bytes": 205,
+      "source_url_sha256": "2c80c6be15a5f750a8582eb24a96a07ad115fe3c8c2b656dc0ed90035bfa3396",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "0ea9fd20da369d41b2d11b08b62a4f5dceccf00fd45ec44650096d6321657ed6",
+      "title_sha256": "bd1bd7685022b08cb9908ae011ec66514ecf1d8535c5095623b5d4e53e9d5326"
+    },
+    {
+      "document": "confluence/144706807",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706807",
+      "page_version": 9,
+      "size_bytes": 230,
+      "source_url_sha256": "e34268529ef29af9a524b4f5ec9ac90dbf10c6cf7600683adaa8c80900e1465e",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "6ba324bd971efa57e42d7f4907d9174c80f0a854494f6bd94f35d6478a43f248",
+      "title_sha256": "5559fecf42a7b9b4442325b469f665918124523566ed1e8119039cc422e81cb6"
+    },
+    {
+      "document": "confluence/144706881",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706881",
+      "page_version": 3,
+      "size_bytes": 258,
+      "source_url_sha256": "29e7ea93410c72615abefad88e7f9a340de247d45edcc56f93f52aff1d0992c1",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "d4f9a3dea589087451abac7e1384287856759580fdd72241a87d1318d2a54dc9",
+      "title_sha256": "bf357ca86ece74b3205460f8944064ab9ee144006bbcf5148881331050f03d0e"
+    },
+    {
+      "document": "confluence/144706887",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706887",
+      "page_version": 2,
+      "size_bytes": 216,
+      "source_url_sha256": "698895945751d5f938597c66838cf9d13ce2c90c93fa8bef31643ecaefcf138e",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "fdf888e1f93efd8d92e795b0a5d60db05aca5bc2ca8a63bfd0e80762c39598a0",
+      "title_sha256": "a87df20fc3be001f01a3c0787cfcec5de3d89274028f915c934e7c784e7444fd"
+    },
+    {
+      "document": "confluence/144706890",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706890",
+      "page_version": 5,
+      "size_bytes": 232,
+      "source_url_sha256": "d1c958a6902489f43659c58ef8500f4a5677f2547b38cb38803e5688c4263d6d",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "5ccf769d918fcadbdc89460be3bcc11898451c05d7945a5798d1cb453408df63",
+      "title_sha256": "68cdf0c0e69398117271077aaea9cffbaa08f94c5fd156f12c2f44b6824edcdd"
+    },
+    {
+      "document": "confluence/144706905",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706905",
+      "page_version": 1,
+      "size_bytes": 240,
+      "source_url_sha256": "ea4f0a6517bdf0c8884ee38c1c32b296b6a9fac60b342814ed4ea6cd190e863a",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "dedc827867241a6ad2d679c10f608839b7730b30d93e15728e12886a88c61838",
+      "title_sha256": "5da3e93a83d2b3be862dcd02287778381fb518708851647aeb1c4694710e932e"
+    },
+    {
+      "document": "confluence/144706907",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "144706907",
+      "page_version": 2,
+      "size_bytes": 228,
+      "source_url_sha256": "e1fb6473d102b649fc485320a72ebd999b20859c768fa06576a8e09a0c2cc53c",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "1c57a7b9eeeee1e137f1eda057c6ca663dc4fbbd6c0e4fa776eb04313dc311f3",
+      "title_sha256": "df86b3b609688a15c4642021f0abed61de591a92915c7b83053e866e3e2bd39c"
+    },
+    {
+      "document": "confluence/144706910",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144706910",
+      "page_version": 5,
+      "size_bytes": 2465,
+      "source_url_sha256": "059f552d5a0548e9122ae458a4dbd876a41cb386a679173555e589399295973e",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "f86af9d188e1e38dce2ffd8821984308987a9f427a08fdfa508bfe91005f42f5",
+      "title_sha256": "7667d3ffa324d0dd510e02fcf42f7be49f70c13a3e2196d605efbcd9792d6e5d"
+    },
+    {
+      "document": "confluence/144706952",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144706952",
+      "page_version": 33,
+      "size_bytes": 13320,
+      "source_url_sha256": "3ba2040d11ded40a57a6ac5b4b682d1ec16e1c401587c49d3d3453833725f365",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "f4406fb5349ba4b0ff940732796d1808a3b7eeb18db0c68f5b0509e93acb9ab9",
+      "title_sha256": "96cb587d00e70a2e8e1d5c87b25f23e38d3176c241c269178a64d562dd179187"
+    },
+    {
+      "document": "confluence/144707002",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707002",
+      "page_version": 5,
+      "size_bytes": 138,
+      "source_url_sha256": "5272180a7175815d2bac1a9c039f6fed8cc372248dd9090846cfa49dc2506efe",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "60e955ed3b3827460bcddd0b6578a5da21b0f78e3fdc2802e59eccf406a5e5d1",
+      "title_sha256": "a998132bba5e5dbc400af4ac36333374a00514f39ea19d99ac57a74d65251177"
+    },
+    {
+      "document": "confluence/144707028",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707028",
+      "page_version": 38,
+      "size_bytes": 32623,
+      "source_url_sha256": "9edf8a173307f13a0cbfaee61c698dd9dba26ed8ffa9c9b9ee402ba63a145780",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "f1cf537be8f3599b18e237b49c2a80cba44fe6722eb58d9ce0badbe5f2960c44",
+      "title_sha256": "02b183957095ce65bf9857623673d5180034f44ea4a0cee668f51dcf804d234f"
+    },
+    {
+      "document": "confluence/144707051",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707051",
+      "page_version": 4,
+      "size_bytes": 2523,
+      "source_url_sha256": "bfce0d6865c7daf82dc54615526d7769484a2538945ee1fb9ba7b5335e0e5393",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "cc4c194e1fc3d4947c1bbed9e0583118578551aa81b1f9c626876174df190dec",
+      "title_sha256": "1df64a66e7dd8018b6c740f5543c4f40f45a66d95767f5d5681ac2cf4921d01b"
+    },
+    {
+      "document": "confluence/144707073",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707073",
+      "page_version": 4,
+      "size_bytes": 2477,
+      "source_url_sha256": "c7ed4a22cd09425190ce16247ec33f88a59285bae4daa5a9ae6ea7c63b091380",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "3fdf3b6ec0de1fab205ce3a2334f3c9e6b0683b61d85e37eaa0ff14a1317aa9a",
+      "title_sha256": "8e7ebf6f3b388ea440692803574a6441c2ba40053676ed40eadf4443a0624195"
+    },
+    {
+      "document": "confluence/144707085",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707085",
+      "page_version": 41,
+      "size_bytes": 35371,
+      "source_url_sha256": "d1e965460af7447d9e9b90a8fd813f29827bad700bcc890f5af19574e76fa6ae",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "b6ac0fed450aa4d9974c768a6d6cf6b5817050a918c66cd08380c47256cf26f2",
+      "title_sha256": "9789ed0db3aae890903c0be8ac7823b92821c03e08031b41a95cd078185bd075"
+    },
+    {
+      "document": "confluence/144707153",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707153",
+      "page_version": 6,
+      "size_bytes": 136,
+      "source_url_sha256": "9de1b832b79fa05b27308c02289514079c09394631eded332564105fcb714c11",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "1c77a2a910505953285d9bc7074e77d7623c49f847c6b5aa720f8553de2845bf",
+      "title_sha256": "f92f097805419ea0e5ac651818628c4d695b0d16f4252a2ca9b2b959233bd64f"
+    },
+    {
+      "document": "confluence/144707245",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707245",
+      "page_version": 39,
+      "size_bytes": 71645,
+      "source_url_sha256": "b2272d82f384d85463f26ed39e563f4b1fee3fec7e8d4ace01fc8e474177040e",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "ab8246b7d9b87b7c9b46f6823f9fe347305ee9ab2b1c8db69d4f5c6c4b74c397",
+      "title_sha256": "2d7249ecbd1ef403cdb0d6369cc6f38bc72f9e6563f4fa2ca1c1579bc3a99a38"
+    },
+    {
+      "document": "confluence/144707292",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144707292",
+      "page_version": 93,
+      "size_bytes": 225496,
+      "source_url_sha256": "4bc3d6fc7d1606a47842841818ba94816efe20bbe02ac4749e3a132b6fba816e",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "f8200cb8d84bffed755673522c4162f62459802afde2d61a0d86c5d6b3424c12",
+      "title_sha256": "0935b328e097797544da87044bf435fa9b00a4250f47a65eea274e29c449c92c"
+    },
+    {
+      "document": "confluence/144707300",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144707300",
+      "page_version": 113,
+      "size_bytes": 300537,
+      "source_url_sha256": "636dd0d17bce5e4ce880b95ba46a15e25b05838fa3f41d67ae1fe6d91caab2ae",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "3e46e1866020f39c2e6a1a764f1e4639c6bf6ee082e4a3c0e1b110e6422c787b",
+      "title_sha256": "d21b2d06965854d0cae138c2deca53e838fb766192f11164d45d5e99980f2559"
+    },
+    {
+      "document": "confluence/144707340",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144707340",
+      "page_version": 2,
+      "size_bytes": 199,
+      "source_url_sha256": "a3a78e9defa34ad98fee0e149b162f94eb5e43864e338a5677c382c38963f34d",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "9f2730ab846e0028863a62bca99ec093d1ea61bc241097b2c1cdca93225f263d",
+      "title_sha256": "14a3291d303d5cef1fb75f0cea55fd428330d18dd95e69955848ad78541d5402"
+    },
+    {
+      "document": "confluence/144707342",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "144707342",
+      "page_version": 1,
+      "size_bytes": 225,
+      "source_url_sha256": "d23fe801e72beee000e05b6541de7aa550309e139786a897cf02a04c5cc33488",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "980f263748a82a8f8b0e28ce0c9bfe1a65bd1186706c7863aab1495a928bfed1",
+      "title_sha256": "f1b1c4babd04395bd390178ba50444844d55cb37495528c11890a4062aa5baff"
+    },
+    {
+      "document": "confluence/144707348",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "144707348",
+      "page_version": 3,
+      "size_bytes": 2030,
+      "source_url_sha256": "3eb55b0d696926af9b70b91c34a73c1b5fdc9ba76e4a6f3dde680363ca6e8bca",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "72bb0b08419e2aac23a31eff1c06808ace0e79e7273ae4a0d580375dcd08cf37",
+      "title_sha256": "f6f56281ddf2341478c8f047771526dcb21d8c5865a76984446a5a7ef4930cca"
+    },
+    {
+      "document": "confluence/144707384",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "144707384",
+      "page_version": 2,
+      "size_bytes": 327,
+      "source_url_sha256": "f9230c0c780a35c133f6e312bc5427ff1283f1d99f3b9d81118b97b5feb488b6",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "565bd180e258958a50ff4d366e03560b537e26454f58f6447edd8e11cd424585",
+      "title_sha256": "ce3e45e192cbdbbd5875e27e35224ac7bd5872009ba10561ec3c04a75a8d4f7e"
+    },
+    {
+      "document": "confluence/144707393",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "144707393",
+      "page_version": 3,
+      "size_bytes": 261,
+      "source_url_sha256": "d52e39108c92cbcc4457c139a807abf0de2e013f197059d3ab39331b752730d2",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "08b806372b6f630ff541217617ecacd604da9c7c2f45185c78a0614f05e095d2",
+      "title_sha256": "44b6e74cb7739e4c5cc49fb298b95401d4370b78a9bb91a7353819d65ba83938"
+    },
+    {
+      "document": "confluence/144707520",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "144707520",
+      "page_version": 1,
+      "size_bytes": 275,
+      "source_url_sha256": "0352dc0a5dadf670a0e219f7a6c53a376f70d41c6c78f6cf7a714e8df11da8e1",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "acf3f4c15dbe95187bbb6bdb9ac028894d494f5f7392d4d9b8992b8eb1afdebf",
+      "title_sha256": "844539c9119e5ff8320707625ebb4f82968b68e6672dac0536d8142f5c49a171"
+    },
+    {
+      "document": "confluence/144707542",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "144707542",
+      "page_version": 1,
+      "size_bytes": 260,
+      "source_url_sha256": "91944cd0621df436327541cc326ca219edc3bf2fe557811e330d61df9c66d59e",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "34d30b6dc21f09a29c669d7a0082769511825060c79f3682a2f4223fd811ae7a",
+      "title_sha256": "f8a9a969710ae3e7e402c3c81da21e2254d1e8386fe8c2ad98be1701a09a378a"
+    },
+    {
+      "document": "confluence/144707551",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "144707551",
+      "page_version": 1,
+      "size_bytes": 268,
+      "source_url_sha256": "effff14bd6417672fc5bd46261fdc636298d7a41de43cafc9b2b52e3edc7cdb3",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "0e0e94064148da300e5ab3b632299a72fa65d1feab5ea1d1e1fd4e579652fed2",
+      "title_sha256": "e292589f5e3b37e20b4b65bbc0e2e0544f651cf346dd79986874e8c4b8ba3628"
+    },
+    {
+      "document": "confluence/146145741",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "146145741",
+      "page_version": 4,
+      "size_bytes": 1248,
+      "source_url_sha256": "420eba58c63dc6f7bc03125c382ee95239f3e4adfd5ea46c663e7f774e1e7871",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "0d6c152c0253e3e1adcee851b4056ad110da4ed43260ba9fcf2d55931649f17a",
+      "title_sha256": "e1fc5a7716f49d2d641ea96fdf6a57361b782fe9a8b6df76c5862d3b47f0f271"
+    },
+    {
+      "document": "confluence/146145833",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "146145833",
+      "page_version": 4,
+      "size_bytes": 194,
+      "source_url_sha256": "2c300e6ca33a800789e46888e71d05fa165f2a838ead29886d5a41379f0bd0cb",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "264fbcd38017a156132e58b726c2ba5a04dd00a164e5dd476d1425b4a2c10c09",
+      "title_sha256": "912535c3b7014afa8b5ea25d1292acaaeaef97bc74d4afbff10ce1d48764910e"
+    },
+    {
+      "document": "confluence/146145848",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "146145848",
+      "page_version": 2,
+      "size_bytes": 199,
+      "source_url_sha256": "7fcff48ccbcb668e84b00f04ad79ee6f61e3c000573cbded57ed7800f7c034d5",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "ad1ac699942e219bdfddd08ba40064df4fa78779ebd70b68f90bf933a8d88a2d",
+      "title_sha256": "55a502b238874a0237cf2143689a284688d145a9f3e6402141e35fd801dfef13"
+    },
+    {
+      "document": "confluence/146145856",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "146145856",
+      "page_version": 3,
+      "size_bytes": 193,
+      "source_url_sha256": "ff2524e25070533587808dd31d89f873ff736754e1eb861dc4eaf6fe0816c41d",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "3de66b467665842a4fe0abd29d0d505d0939722131336939612bcf83aa159836",
+      "title_sha256": "b5e5ba0ecef52c31920041a0004b0492f82814a6ecbf27c38fccf1030bfbcf32"
+    },
+    {
+      "document": "confluence/146145863",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "currency",
+      "page_id": "146145863",
+      "page_version": 1,
+      "size_bytes": 218,
+      "source_url_sha256": "6f8349cdb948d3a04e2990c838cc7b62c305f91d16c58829615f7fd0a89f4c75",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "7ea156889a382455eb2375f15e1fb6092945dce758c3a5a052e7e0e86abfcca5",
+      "title_sha256": "63ef370b3685889b743f24f1c4135b202c3e2e8af38375dfe5b554c90092367f"
+    },
+    {
+      "document": "confluence/280561735",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "280561735",
+      "page_version": 23,
+      "size_bytes": 78419,
+      "source_url_sha256": "c24299439b26141513cad80e7384405c87be0d7d3f38bf64a7d6c1cf60d70304",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "5ba8f202f4a4f85b6ba2cf8456a4d38866e280f09b015504de7c1901e479d5ec",
+      "title_sha256": "174a22402bb7c8d87b9f6bae949ab84dc83e07ed45c7e138c53cc917d57bb5ff"
+    },
+    {
+      "document": "confluence/280562084",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "280562084",
+      "page_version": 8,
+      "size_bytes": 7437,
+      "source_url_sha256": "7c11f9a5fc8e557dafb23a6b082590b8940b2cd1a295e2f4708aa18e5d28e0f7",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "e666935edcbc88e19aa5c5e78cc6e83bf9edd3afb3fa3b65100b01f5cd82140a",
+      "title_sha256": "0242545e744da06c5fe057dda348358dceacaca32414965b4bd34d50cf6109ca"
+    },
+    {
+      "document": "confluence/280562094",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "280562094",
+      "page_version": 4,
+      "size_bytes": 2316,
+      "source_url_sha256": "3fac5727fe380e85694ba61de772249ba90180ec4d1c337a4b8c9570c152dd9a",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "96da8ad8e4ebc8916299c13dcd3e627451a39719332200bdbdcd075d84445966",
+      "title_sha256": "ece73dd03439589f2a77a463634b8ba54b7a5e32dadbaef029913b01243d54ea"
+    },
+    {
+      "document": "confluence/280562098",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "280562098",
+      "page_version": 11,
+      "size_bytes": 5410,
+      "source_url_sha256": "995a4b082deaaf940698989fa89bac1241f7c519185e910eae70ec0fe35df9e5",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "d43e2d17e90569191d7071cec3c6ea5924720c4ace6136fdaa6d47f51f3f5043",
+      "title_sha256": "32abab12a79f300debaf1fb2b8f5eeb6b21479b2acce882a8674aaeef63dbf8c"
+    },
+    {
+      "document": "confluence/280562100",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "280562100",
+      "page_version": 19,
+      "size_bytes": 11578,
+      "source_url_sha256": "4c93bb286735faff15863f9f147d9b2839effe37de8feb827abd2fea8417dcc5",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "f2685fb424153e2a44429a132e5874779ef5ade9093905ed6b65b6a7ec5977ca",
+      "title_sha256": "8054013ff0e53d4c29656f0c7bb138fa42f528c1241f340dd2175fe8eb310b86"
+    },
+    {
+      "document": "confluence/280562134",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "bank-statements",
+      "page_id": "280562134",
+      "page_version": 11,
+      "size_bytes": 12844,
+      "source_url_sha256": "d9fe71b9f45895b973e3d8fc7ec143a39280740a47e511a70d6f81dae7e34236",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "9ff6b660ab4c49a297e346edf3c2a82b0dd48313e854189d1d119d7a9949c807",
+      "title_sha256": "16e671aa4e14998be76e485d1eab258d1bf5ca17c94e365ef869cfbeda1a75da"
+    },
+    {
+      "document": "confluence/351011855",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "351011855",
+      "page_version": 8,
+      "size_bytes": 3687,
+      "source_url_sha256": "d1e84c7d66e050ddf878a820efe4fe7fc756887e185a6be5d65b64b4371c9ae9",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "8a88233f1df0a963e502cfc3e160d9eeada9c8569a065fc8c94da6b76dd54cfa",
+      "title_sha256": "158a2efe1658344586f7b07cc69800d5090bd8cf6752d38298ba5eba145d1563"
+    },
+    {
+      "document": "confluence/351011858",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "351011858",
+      "page_version": 8,
+      "size_bytes": 167,
+      "source_url_sha256": "3053141f5d0eee38fb28aeee6fb3c49d04aa6f70944b472cc1ad8773a51f8e10",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "1b8499293b2231ee0278e974d41ebbf208e605d095f7e248d871878fa3cb37d9",
+      "title_sha256": "77e0ee95810397ca1bfb5a68dacf64aa895cd524fdcbb3f02234d69c207eb2a7"
+    },
+    {
+      "document": "confluence/351011861",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "351011861",
+      "page_version": 3,
+      "size_bytes": 167,
+      "source_url_sha256": "ddd12a971f4cfc923aa722bfb8a61e48c9ac65488a48c523b0d24fbcde0d3118",
+      "stale": false,
+      "stub": true,
+      "text_sha256": "1b8499293b2231ee0278e974d41ebbf208e605d095f7e248d871878fa3cb37d9",
+      "title_sha256": "074612fcd6a26df09fa7e19daf30a3659f266c3401b6e44dd2baf4b8f4106349"
+    },
+    {
+      "document": "confluence/404161854",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "404161854",
+      "page_version": 11,
+      "size_bytes": 28140,
+      "source_url_sha256": "8ebc44658b900b770e12fc81178ff2360bf7658f922e5be490e68c49b1bb990b",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "75213527e4872038400d2a9655ce1e107097bf9ff99c93456d31f8e35da86baf",
+      "title_sha256": "2b8370c87390f3fd02ab559ddd628fd0c91ec42c86993b48290756dd43e9f9c4"
+    },
+    {
+      "document": "confluence/404161856",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "treasury",
+      "page_id": "404161856",
+      "page_version": 6,
+      "size_bytes": 6029,
+      "source_url_sha256": "21556238b474752caff6703e885c97e447c33df4389b6047c39e67288ba242f4",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "34662ec1df5de0096bc1b26540ed9a61a8ce405a00c72c73cb2d9c3d933e0c08",
+      "title_sha256": "cdfa2d204e550aaad0b796f2be7c4621508627250a26c595d94eb2ecea5e928e"
+    },
+    {
+      "document": "confluence/444531082",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531082",
+      "page_version": 4,
+      "size_bytes": 4935,
+      "source_url_sha256": "b49f699c8ef1113ed352c2a5d3b1f3334cd111918c19c3f48204617b3a11331c",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "badceec1b8d80e45c05df6ac91b77046ff72edf99474968ed0ff39ba297cc830",
+      "title_sha256": "33f0ed4df251cf3bbf172a4c746c929f653b8edfcd6a0607ce82dc34b81f342f"
+    },
+    {
+      "document": "confluence/444531084",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531084",
+      "page_version": 4,
+      "size_bytes": 8085,
+      "source_url_sha256": "42f52a17a0b3a7e356da1ed46ecc9ed6fd7a503615f74ca8813cebd9cb0c9ab4",
+      "stale": true,
+      "stub": false,
+      "text_sha256": "e9596320d26b1176734bf2b97707633bf7c6d05e65a5a674360430f2f91d1c89",
+      "title_sha256": "3e42d2f883f731fc72de5fc63832cccc72b57cafd604742532975af7e82ff801"
+    },
+    {
+      "document": "confluence/444531085",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531085",
+      "page_version": 4,
+      "size_bytes": 6385,
+      "source_url_sha256": "3d8a2aca1dd9974693459075ebbff743f8fc7d987ac4a0b37d89d441deb7e600",
+      "stale": true,
+      "stub": false,
+      "text_sha256": "267da0e0a9414f961029cf3e622533a2bcb1ee737148e94215a7400342fe7fe9",
+      "title_sha256": "d2ecb5bf0894bd34e70d86cba70432bafc2724fba2ac1e0e43a5ca370e64ae45"
+    },
+    {
+      "document": "confluence/444531086",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531086",
+      "page_version": 4,
+      "size_bytes": 8712,
+      "source_url_sha256": "58cbd710c1ae670ec45efccbabedf239cb6dfe1a9b3d317fcc756f5d4924ef5a",
+      "stale": true,
+      "stub": false,
+      "text_sha256": "38e9dd766ae4e2e5eed67a447988a9c328b7461eff99ef26e58d6b3404876cf1",
+      "title_sha256": "3788fe0e436536d9088adb20a90d11063d8e6e897027f19701fc4d5a25270cff"
+    },
+    {
+      "document": "confluence/444531088",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531088",
+      "page_version": 3,
+      "size_bytes": 7733,
+      "source_url_sha256": "44097c30b96a8a0b0c60ab3c18c511a6d7bb707e44a18f6b163701fb21a6b769",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "8f51fa8b46af6cb660c64e0f429769fe2574c750384fac018da51cf541981f4f",
+      "title_sha256": "7fd604e47721f00ddf7724bb8e033449a36d5320086aa047d7aa480a8a4b36af"
+    },
+    {
+      "document": "confluence/444531097",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531097",
+      "page_version": 3,
+      "size_bytes": 3108,
+      "source_url_sha256": "13059eaf89f5e4318e5539842a339da227bdf1ef282a8ab441a33682a0136987",
+      "stale": true,
+      "stub": false,
+      "text_sha256": "10a174631a820f77635abccd24da076307fe7f705daecb0e8b9c58760429b499",
+      "title_sha256": "213f4e49f6a6100147cf3e5d8cb90619689e733d84d2ea726e740f19026264c0"
+    },
+    {
+      "document": "confluence/444531106",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531106",
+      "page_version": 13,
+      "size_bytes": 22184,
+      "source_url_sha256": "7e4c8987d2ca759258d2d52acbd8258ed1640950fd4e52f8d8f40884251dc8f0",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "6742da629b338e4dc21943167aa0cc84c2a8bdc77141606d84f44cee7a91e8c5",
+      "title_sha256": "e30e352abe8a4504d13d6aebaa0285cc6d37a0df923d5ea95e773035a581b3d7"
+    },
+    {
+      "document": "confluence/444531117",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "loans",
+      "page_id": "444531117",
+      "page_version": 3,
+      "size_bytes": 33358,
+      "source_url_sha256": "611571a6a8ab92967e682cf2e4e8e6c0c82fe99be601558d9986bd5d7d636cee",
+      "stale": true,
+      "stub": false,
+      "text_sha256": "08766505662436d65375fee1c149e123a3f116623988fc1ad80a2c98744feb40",
+      "title_sha256": "a7320ad5dd3fdbdbb452b2875e13b3e12d11d45773f68c59c008a20f68259898"
+    },
+    {
+      "document": "confluence/467075525",
+      "exported_at": "2026-12-03T11:01:05.203000+00:00",
+      "group": "payments",
+      "page_id": "467075525",
+      "page_version": 2,
+      "size_bytes": 12973,
+      "source_url_sha256": "899b64bfe8cf68dfa4d3e9cdbecfd03397b2d420728919fb363ead8b665a8b5f",
+      "stale": false,
+      "stub": false,
+      "text_sha256": "3eb47f41d40b53f25ac84cae480c8fdc5b8a6214fcc0a241e854516fdd085016",
+      "title_sha256": "85ae6ecc092dc5edd3b48c3ec6255a1e9c42bd14204845ced0ab6342f5bfc8dc"
+    }
+  ],
+  "excluded": [
+    {
+      "page_id": "144705029",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144705102",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144705148",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144705811",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144705822",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144705832",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144706749",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144706779",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144706805",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144706941",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707025",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707083",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707243",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707281",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707287",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707338",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707360",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "144707547",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "146145820",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "146145853",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "280561727",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "280561990",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "280562096",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "404161852",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "444531083",
+      "reason": "empty_container"
+    },
+    {
+      "page_id": "444531087",
+      "reason": "empty_container"
+    }
+  ],
+  "exported_at": "2026-12-03T11:01:05.203000+00:00",
+  "manifest_version": 1,
+  "normalization_version": "confluence-import/1"
+}

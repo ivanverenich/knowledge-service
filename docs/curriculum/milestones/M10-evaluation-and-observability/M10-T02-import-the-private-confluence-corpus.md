@@ -7,7 +7,7 @@ depends_on: ["M10-T01"]
 estimate: 120m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["private corpus import","committed corpus manifest","table check","synthetic adversarial add-on"]
-status: planned
+status: completed
 ---
 
 # M10-T02 — Import the private Confluence corpus

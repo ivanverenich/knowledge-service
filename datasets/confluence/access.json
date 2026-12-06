@@ -1,0 +1,17 @@
+{
+  "issuer": "http://localhost:8180/realms/knowledge-service",
+  "sections": {
+    "144705027": "payments",
+    "144705809": "payments",
+    "467075525": "payments",
+    "144706743": "bank-statements",
+    "280561727": "bank-statements",
+    "144706910": "currency",
+    "144707073": "currency",
+    "146145741": "currency",
+    "144707360": "treasury",
+    "351011855": "treasury",
+    "404161852": "treasury",
+    "444531082": "loans"
+  }
+}
