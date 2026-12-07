@@ -7,7 +7,7 @@ depends_on: ["M10-T03"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["case-generation tool","draft cases"]
-status: planned
+status: completed
 ---
 
 # M10-T04 — Generate candidate Evaluation Cases

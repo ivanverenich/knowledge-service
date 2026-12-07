@@ -47,6 +47,16 @@ The English and Ukrainian public corpus is 22 concept pages of the Kubernetes do
 
 `make public-corpus` rebuilds the snapshot in the Git-ignored `datasets/external/public-corpus/` from the manifest alone. It asks only raw.githubusercontent.com at the pinned commit, follows no redirect, accepts no compressed body, reads no more than the pinned size, and times out each request. A file is written, through a temporary file and a rename, only when its bytes match; a mismatch raises `ChangedFile` naming the Document, and a file the manifest does not list raises `UnexpectedFile` before any download. A second run downloads nothing. Nothing retries: after a failure, running the command again is the retry and fetches only what is still missing. The snapshot also gets the license text and an `ATTRIBUTION.md` naming the authors, license, commit, and every file.
 
+### Candidate cases
+
+A model proposes cases; a person decides which become Evaluation Cases (M10-T05). `make eval-drafts` runs the three parts of `knowledge_service.evaluation_generation`:
+
+1. **Plan.** `evaluation_passages` cuts every corpus Document the way ingestion does and keeps the Chunks a Document path plus heading path finds exactly once (Hugo front matter is cut off first). `plan_requests` picks, with a fixed seed, up to `--per-target` requests for each target and question language: `same-language`, `cross-language`, `multi-hop` (two Chunks of one Document), `identifier`, `table`, `unanswerable`, `injection` (only the add-on pages that attack the assistant), and `permission` (a reader outside the Chunk's group).
+2. **Write.** One request is one call to a pinned model (`CASE_GENERATION_MODEL`), without retries, with a deadline, and with `store=False`. The prompt is a constant named by `PROMPT_VERSION` and fingerprinted by `PROMPT_SHA256`; a test pins both. The model writes only the Question, the claims with the Passages that support them, a difficulty, and for an identifier case the identifier it kept.
+3. **Check.** The reply is untrusted. It becomes a draft only when it has the schema's shape, the Question is in the requested language, every claim cites a Passage it was given, a multi-hop case uses both, an identifier case keeps an offered identifier exactly, and the whole case would pass `EvaluationCase`. Labels, evidence, and the reader come from the plan, never from the reply. A draft has no split and no reviewer.
+
+The run file in the Git-ignored `datasets/private/drafts/` records the generator, prompt version and hash, plan hash, and corpus manifest hashes, then every request's outcome (drafted, rejected with a reason, or failed), tokens, latency, and cost. It is rewritten through a temporary file and a rename after every request. Running the same command again skips finished requests and resends failed ones; a run file of another prompt, generator, plan, or corpus is refused (`RunMismatch`). Before each call, the worst case the call could cost (every byte sent a token, every output token used) is added to what the file has already spent; when that would pass `CASE_GENERATION_BUDGET_USD`, the run stops. `ARGS="--dry-run"` prints the plan and its worst-case cost without a call.
+
 ## Metrics
 
 | Layer | Metrics |
