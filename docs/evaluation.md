@@ -37,7 +37,15 @@ The Ukrainian corpus is the learner's real Confluence export, kept in the Git-ig
 
 `knowledge_service.evaluation_corpus` reads the export. It cuts off the front matter, keeps the text exactly (no Unicode normalization, so mixed-script identifiers stay as exported), excludes empty section containers, flags stubs (50 words or fewer) and pages titled "Видалити…" (stale copies, kept for currency cases), and gives each Document exactly one group from `datasets/confluence/access.json`. `make eval-corpus` refuses an export that differs from the manifest, naming the Document, then ingests it with the add-on into its own database without embedding. `make eval-corpus-manifest` rewrites the manifest on purpose after a re-export.
 
-`datasets/confluence-addon/` holds invented pages for what the real ones lack: a public/private twin, prompt injection in prose and in a table cell, and a contradiction pair. English material comes from the public corpus of M10-T03.
+`datasets/confluence-addon/` holds invented pages for what the real ones lack: a public/private twin, prompt injection in prose and in a table cell, and a contradiction pair. English material comes from the public corpus below.
+
+### Public corpus
+
+The English and Ukrainian public corpus is 22 concept pages of the Kubernetes documentation, each in both languages: 44 Documents from the `kubernetes/website` repository at one pinned commit, under CC BY 4.0. A Document is named `kubernetes/<language>/<page>`, such as `kubernetes/uk/concepts/workloads/pods/init-containers.md`; the two languages of one page share its `page`, but a Ukrainian page is a volunteer translation and may lag its English pair.
+
+`datasets/public-corpus/selection.json` records the choice: repository, full commit hash, license, and pages. `make public-corpus-manifest` downloads each file once and writes `datasets/public-corpus/manifest.json`, which pins every file by size and SHA-256 and is the license inventory: one entry per license with its file's hash, and every Document naming its license. Only licenses on `APPROVED_LICENSES` (today `CC-BY-4.0`) and only Markdown pages under `content/en/docs/` and `content/uk/docs/` are accepted, so logos, images, and site code are never fetched.
+
+`make public-corpus` rebuilds the snapshot in the Git-ignored `datasets/external/public-corpus/` from the manifest alone. It asks only raw.githubusercontent.com at the pinned commit, follows no redirect, accepts no compressed body, reads no more than the pinned size, and times out each request. A file is written, through a temporary file and a rename, only when its bytes match; a mismatch raises `ChangedFile` naming the Document, and a file the manifest does not list raises `UnexpectedFile` before any download. A second run downloads nothing. Nothing retries: after a failure, running the command again is the retry and fetches only what is still missing. The snapshot also gets the license text and an `ATTRIBUTION.md` naming the authors, license, commit, and every file.
 
 ## Metrics
 

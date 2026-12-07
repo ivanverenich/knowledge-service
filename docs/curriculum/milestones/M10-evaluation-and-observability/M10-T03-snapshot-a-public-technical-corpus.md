@@ -7,7 +7,7 @@ depends_on: ["M10-T02"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["public corpus manifest","license inventory"]
-status: planned
+status: completed
 ---
 
 # M10-T03 — Snapshot a public technical corpus

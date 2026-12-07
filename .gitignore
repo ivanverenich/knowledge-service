@@ -22,3 +22,6 @@ build/
 
 # Real evaluation data (repo is public; never commit)
 datasets/private/
+
+# Downloaded public corpora (rebuilt from committed manifests)
+datasets/external/

@@ -1,0 +1,34 @@
+{
+  "corpus": "kubernetes-docs-en-uk",
+  "repository": "https://github.com/kubernetes/website",
+  "commit": "ee8a16e892f40c5da58832f70c85c5cc31f852ca",
+  "license": {
+    "license": "CC-BY-4.0",
+    "file": "LICENSE",
+    "attribution": "Kubernetes Documentation by The Kubernetes Authors, licensed under CC BY 4.0 (https://kubernetes.io/docs/)."
+  },
+  "pages": [
+    "concepts/architecture/leases.md",
+    "concepts/cluster-administration/system-traces.md",
+    "concepts/configuration/configmap.md",
+    "concepts/overview/components.md",
+    "concepts/overview/working-with-objects/labels.md",
+    "concepts/overview/working-with-objects/namespaces.md",
+    "concepts/policy/limit-range.md",
+    "concepts/scheduling-eviction/kube-scheduler.md",
+    "concepts/scheduling-eviction/taint-and-toleration.md",
+    "concepts/security/pod-security-admission.md",
+    "concepts/security/rbac-good-practices.md",
+    "concepts/security/secrets-good-practices.md",
+    "concepts/services-networking/dns-pod-service.md",
+    "concepts/services-networking/endpoint-slices.md",
+    "concepts/services-networking/service-traffic-policy.md",
+    "concepts/storage/dynamic-provisioning.md",
+    "concepts/storage/ephemeral-volumes.md",
+    "concepts/workloads/controllers/cron-jobs.md",
+    "concepts/workloads/controllers/daemonset.md",
+    "concepts/workloads/pods/init-containers.md",
+    "concepts/workloads/pods/pod-qos.md",
+    "concepts/workloads/pods/sidecar-containers.md"
+  ]
+}
