@@ -7,7 +7,7 @@ depends_on: ["M10-T04"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["verification rubric","verified dataset"]
-status: planned
+status: completed
 ---
 
 # M10-T05 — Run human case verification

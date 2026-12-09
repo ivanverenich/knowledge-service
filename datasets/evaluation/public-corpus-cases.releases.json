@@ -1,0 +1,10 @@
+{
+  "dataset_id": "d4f75537-df5a-40bd-bc95-3d55f53cfce5",
+  "name": "public-corpus-cases",
+  "releases": [
+    {
+      "version": 1,
+      "sha256": "146e3c216608afd3f9aa0b84caf090d531f26ac1ce42bf1c4bdf40a267e18f44"
+    }
+  ]
+}

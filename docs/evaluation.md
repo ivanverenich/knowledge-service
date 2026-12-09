@@ -57,6 +57,16 @@ A model proposes cases; a person decides which become Evaluation Cases (M10-T05)
 
 The run file in the Git-ignored `datasets/private/drafts/` records the generator, prompt version and hash, plan hash, and corpus manifest hashes, then every request's outcome (drafted, rejected with a reason, or failed), tokens, latency, and cost. It is rewritten through a temporary file and a rename after every request. Running the same command again skips finished requests and resends failed ones; a run file of another prompt, generator, plan, or corpus is refused (`RunMismatch`). Before each call, the worst case the call could cost (every byte sent a token, every output token used) is added to what the file has already spent; when that would pass `CASE_GENERATION_BUDGET_USD`, the run stops. `ARGS="--dry-run"` prints the plan and its worst-case cost without a call.
 
+### Human verification
+
+A person decides which drafts become Evaluation Cases. `knowledge_service.evaluation_review` and two commands carry it out:
+
+1. **Prepare.** `make eval-review ARGS="--corpus public-corpus --reviewer <pseudonym>"` reads every run file in `datasets/private/drafts/`, keeps the drafts made from the chosen corpus (traced through the family M10-T04 derives from the seed Document), and adds each new one to `datasets/private/reviews/<corpus>.json` with six checks set to `todo`: `natural`, `evidence`, `claims`, `permissions`, `languages`, and `split`. Each entry stores the SHA-256 of the draft's content; an entry whose draft changed goes back to `todo`. The worksheet `<corpus>.md` beside it shows every draft still to review with the text of its evidence.
+2. **Review.** The reviewer sets each check to `pass` or `fail` and may give related drafts one family. A draft is kept only when all six checks pass.
+3. **Release.** `make eval-release ARGS="--corpus public-corpus"` refuses a review that names a missing or changed draft (`StaleReview`) and turns each kept draft into an `EvaluationCase` with the reviewer's pseudonym. The split comes from the family: `test` when the first 8 bytes of the family's SHA-256, modulo 100, are below 30, so a family never changes split and nobody chooses the held-out cases. Against the corpus as it is now, every reference must find one Passage, the reader must see the expected and hostile evidence and must not see the forbidden evidence (`EvidenceMismatch`), and two kept cases expecting one Chunk must share a family (`SplitLeakage`). After every dataset rule passes in memory, the next version `<corpus>-cases-v<N>.json` is written to `datasets/private/evaluation/`, its hash is added to the committed `datasets/evaluation/<corpus>-cases.releases.json`, and the file is read back with `load_dataset`. When the kept cases equal the latest version's, nothing is written.
+
+Both commands are offline and free. Their output and errors hold counts, IDs, checks, and hashes, never text. The calibration of 30–50 cases by a second bilingual reviewer is not built yet.
+
 ## Metrics
 
 | Layer | Metrics |

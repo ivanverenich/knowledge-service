@@ -8,7 +8,7 @@
 # Bare `make` shows the command menu.
 .DEFAULT_GOAL := do_good
 
-.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db eval-corpus eval-corpus-manifest public-corpus public-corpus-manifest eval-drafts api open-webui-up open-webui-down open-webui-reset openapi token check hooks-install hooks docs-check
+.PHONY: do_good setup format format-check lint typecheck test-unit test-integration ml-check keycloak-up keycloak-down keycloak-reset redis-up redis-down worker worker-ready worker-ping worker-relay demo-db eval-corpus eval-corpus-manifest public-corpus public-corpus-manifest eval-drafts eval-review eval-release api open-webui-up open-webui-down open-webui-reset openapi token check hooks-install hooks docs-check
 
 # ---------------------------------------------------------------------------
 # Command menu
@@ -224,6 +224,12 @@ public-corpus-manifest: ## Rewrite the public corpus manifest from its selection
 
 eval-drafts: ## Generate (or resume) candidate Evaluation Cases; paid unless ARGS="--dry-run"
 	uv run python scripts/generate_candidate_cases.py $(ARGS)
+
+eval-review: ## Add new drafts to the review file and write its worksheet (free, offline)
+	uv run python scripts/review_candidate_cases.py prepare $(ARGS)
+
+eval-release: ## Release the reviewed cases as the next dataset version (free, offline)
+	uv run python scripts/review_candidate_cases.py release $(ARGS)
 
 # From .venv directly, like the worker, so Ctrl+C stops uvicorn gracefully.
 # No access log: telemetry would redact each line to nothing (M07-T12).
