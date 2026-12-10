@@ -7,7 +7,7 @@ depends_on: ["M10-T05"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["retrieval scorers"]
-status: planned
+status: completed
 ---
 
 # M10-T06 — Implement retrieval metrics

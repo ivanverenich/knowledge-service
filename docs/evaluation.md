@@ -81,6 +81,19 @@ Both commands are offline and free. Their output and errors hold counts, IDs, ch
 
 Establish thresholds only after measuring a named baseline. Thereafter, releases fail on ACL leakage or on agreed threshold/regression violations.
 
+### Retrieval metrics
+
+`knowledge_service.evaluation_retrieval_metrics` scores the rankings of one run over one split of a released dataset. The caller hands over, per case ID, the Chunks its search returned in order, each named by Document path and heading path, or None for a Chunk no reference can name. `score_run` returns every case's scores and the same 18 slices on every run: all cases, each question language, each direction, each query class, each difficulty, and each kind.
+
+- A Chunk is relevant when the case's expected evidence names it. Labels are matched by path and heading, never by Chunk ID, so they survive re-ingestion. Every relevant Chunk has gain 1: the dataset holds no grades.
+- Recall@k and the reciprocal rank are exact fractions (`retrieval.ranking_metrics`). nDCG@k weighs a Chunk at rank r by 1 / log2(r + 1) and divides by the best order of the case's relevant Chunks within k. With more relevant Chunks than k, Recall@k cannot reach 1, while nDCG@k can.
+- A reference returned twice counts at its first position; a None still takes a position.
+- An unanswerable case has no retrieval score; it is counted in its slices and left out of their means. A slice with no scored case reports no score, never 0. An answerable case with an empty ranking scores 0.
+- A slice is the plain mean over its scored cases; it reports how many cases it holds and how many were scored.
+- A run is one split (`MixedSplits`), and every case has exactly one ranking (`RankingMismatch`). Cases and rankings are plain lists or tuples, and each case is checked again before scoring (`InvalidCase`). Rankings hold at most 1,000 Chunks; cut-offs are increasing ints from 1 to 1,000. Errors name case IDs and counts, never text.
+
+Forbidden and hostile evidence do not change these scores; leakage is the security metric's job.
+
 ## Judge policy
 
 Pin judge provider/model/version where possible. Version the rubric and structured schema. Store raw judge results as restricted evaluation artifacts. Calibrate automated scores against blinded human ratings and investigate disagreements. A judge score is evidence, not truth.
