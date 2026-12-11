@@ -107,6 +107,17 @@ Forbidden and hostile evidence do not change these scores; leakage is the securi
 
 A judgment does not yet record which Answer text it rated; the judge adapter must bind it to the Answer's SHA-256.
 
+### Citation metrics
+
+`knowledge_service.evaluation_citation_metrics` scores the Citations of one run over one split. The caller hands over, per case ID, a `CitedAnswer`: the decision, the Evidence the Answer was given (`given`, each Chunk named by `EvidenceReference` or None when no reference can name it), and, per Citation, its position in `given` or None when it names no Evidence the Answer was given. `score_citations` returns every case's scores and the same 18 slices as the retrieval and Answer scores.
+
+- Four separate scores, exact fractions. Validity: the share of Citations that point at Evidence the Answer was given and the reader may see. Precision: the share of Citations that point at a Chunk the case expects, each Chunk counted once. Claim support: the share of expected claims for which the Answer cites every Chunk the claim lists. Source coverage: the share of expected Documents cited at least once. Citing everything keeps support and coverage high and lowers precision, so decorative Citations cannot raise every number.
+- A repeated Citation counts as a Citation but finds nothing new. A Citation of forbidden evidence is invalid. Citations of forbidden and hostile evidence are counted per case and per slice.
+- What applies: an abstention carries no Citations (`InvalidCitedAnswer` otherwise) and no scores. Validity applies to an Answer with Citations; precision only when its case is answerable too. Claim support and source coverage apply to every Answer to an answerable case, so an Answer without Citations scores 0 there; a slice also counts such uncited Answers. A score that does not apply is None and stays out of the slice mean.
+- Cases are checked again before scoring, including the loader's limits and that no Chunk carries two labels (`InvalidCase`); a run is one split (`MixedSplits`) with exactly one cited Answer per case (`CitedAnswerMismatch`). Errors name case IDs, positions, and counts, never a path or heading.
+
+Validity checks positions, not text: a Citation that points at the right Chunk but quotes it wrongly is caught by M06's support check, not here.
+
 ## Judge policy
 
 Pin judge provider/model/version where possible. Version the rubric and structured schema. Store raw judge results as restricted evaluation artifacts. Calibrate automated scores against blinded human ratings and investigate disagreements. A judge score is evidence, not truth.

@@ -30,6 +30,9 @@ MARKDOWN: Final = MarkdownIt("commonmark")
 # A closing parenthesis or bracket after an odd number of backslashes:
 # Open WebUI would read it as the end of math.
 MATH_CLOSER: Final = re.compile(r"(?<!\\)(?:\\\\)*\\[)\]]")
+# The one escaped `)` allowed: right after the digits that start an item,
+# where it stops `1) Intro` opening a list and no `\\(` can come before it.
+LIST_MARKER_ESCAPE: Final = re.compile(r"^([0-9]+\. )[0-9]{1,9}\\\)", re.MULTILINE)
 # A bare bracket right after a backslash shown as text.
 BACKSLASH_BRACKET: Final = re.compile(r"\\\\[\[\]]")
 
@@ -81,6 +84,11 @@ def items(markdown: str) -> list[str]:
                 )
             )
     return shown
+
+
+def math_closer(markdown: str) -> re.Match[str] | None:
+    """A backslash-closed `)` or `]` Open WebUI could read as the end of math."""
+    return MATH_CLOSER.search(LIST_MARKER_ESCAPE.sub(r"\1", markdown))
 
 
 def item_kinds(markdown: str) -> set[str]:
@@ -218,6 +226,8 @@ def test_a_checked_web_address_is_clickable(link: str) -> None:
         "Leave &amp; sick days &#60;b&#62;",
         "back\\slash at the end\\",
         "1. looks like a list",
+        "1) looks like a list too",
+        "0)",
     ],
 )
 def test_a_title_is_shown_exactly_and_never_runs(title: str) -> None:
@@ -235,6 +245,34 @@ def test_a_title_is_shown_exactly_and_never_runs(title: str) -> None:
         "strong_open",
         "s_open",
     }
+
+
+@pytest.mark.parametrize(
+    ("title", "shown"),
+    [
+        ("0)", "0\\)"),
+        ("1) Intro (draft)", "1\\) Intro \\(draft)"),
+        ("123456789) Nine digits", "123456789\\) Nine digits"),
+        # Not a list marker, so left as it is.
+        ("1234567890) Ten digits", "1234567890) Ten digits"),
+        ("1)Intro", "1)Intro"),
+        ("Part 1) Intro", "Part 1) Intro"),
+    ],
+)
+def test_a_title_like_a_list_marker_stays_one_item(title: str, shown: str) -> None:
+    # `1. 1) Intro` would open a list inside the list. Its `)` is escaped
+    # only there, after the digits, where no `\\(` can open math before it.
+    for heading_path, location in ((None, None), (None, "docs/a.md"), ("Setup", None)):
+        section = sources_section(
+            [cited(title=title, heading_path=heading_path, source_link=location)],
+            Language.ENGLISH,
+        )
+
+        blocks = [token.type for token in MARKDOWN.parse(section)]
+        assert blocks.count("list_item_open") == 1
+        assert section.split("\n")[-1].startswith(f"1. {shown}")
+        assert math_closer(section) is None
+        assert items(section)[0].startswith(title)
 
 
 @pytest.mark.parametrize(
@@ -256,7 +294,7 @@ def test_a_title_is_never_read_as_math(title: str) -> None:
             Language.ENGLISH,
         )
 
-        assert MATH_CLOSER.search(section) is None
+        assert math_closer(section) is None
         if link is None:
             assert "&#" not in section
         else:
@@ -275,7 +313,7 @@ def test_an_unpaired_bracket_in_a_link_is_a_character_reference(title: str) -> N
 
     assert items(section) == [title]
     assert links(section) == [MARKDOWN.normalizeLink(WIKI)]
-    assert MATH_CLOSER.search(section) is None
+    assert math_closer(section) is None
 
 
 @pytest.mark.parametrize(

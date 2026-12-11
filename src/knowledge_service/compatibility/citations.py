@@ -21,7 +21,10 @@ What the rendering promises:
   parentheses and brackets are the marks left as they are: Open WebUI reads
   `\\(...\\)` and `\\[...\\]` as math before Markdown's escapes, and math needs
   its closing `\\)` or `\\]`. With every opening one escaped, neither closing
-  mark can end a link. Inside a link's text, where a bare `]` would end it,
+  mark can end a link. One `)` is escaped after all: right after the digits
+  that start an unlinked line, where `1) Intro` would open a list inside
+  the list and no `\\(` can come before it. Inside a link's text, where a
+  bare `]` would end it,
   brackets that pair up stay as they are, and only an unpaired one is
   written as a character reference, such as `&#93;`, which Open WebUI shows
   as typed (M09-T08).
@@ -54,6 +57,9 @@ _REFERENCES: Final = {"[": "&#91;", "]": "&#93;"}
 # three or more backticks or tildes, then the rest of the line.
 _FENCE: Final = re.compile(r" {0,3}(`{3,}|~{3,})(.*)")
 _LINE_END: Final = re.compile(r"\r\n|\r|\n")
+# What opens an ordered list at the start of an item: up to nine ASCII
+# digits and `)`, then a space or the end. (`1.` is safe: `.` is escaped.)
+_LIST_MARKER: Final = re.compile(r"([0-9]{1,9})\)(?= |$)")
 _BACKTICKS: Final = re.compile(r"`+")
 
 
@@ -116,7 +122,7 @@ def _line(citation: CitationPayload) -> str:
         # already refused `<`, `>`, spaces, and line breaks.
         destination = f"(<{link}>)"
         return f"[{text}]{destination}"
-    label = _plain(named)
+    label = _not_a_list_marker(_plain(named))
     location = _single_line(citation.source_link or "")
     if not location:
         return label
@@ -159,6 +165,18 @@ def _plain(value: str, *, link_text: bool = False) -> str:
         else character
         for index, character in enumerate(text)
     )
+
+
+def _not_a_list_marker(label: str) -> str:
+    """`label` with the `)` of a leading `1)` escaped, so it opens no list.
+
+    Open WebUI closes math with `\\)` only after a `\\(` earlier in the same
+    item, and only digits come before this one, so here it is plain text.
+    """
+    marker = _LIST_MARKER.match(label)
+    if marker is None:
+        return label
+    return f"{marker.group(1)}\\){label[marker.end() :]}"
 
 
 def _paired_brackets(text: str) -> frozenset[int]:

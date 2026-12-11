@@ -7,7 +7,7 @@ depends_on: ["M10-T07"]
 estimate: 75m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["citation scorers"]
-status: planned
+status: completed
 ---
 
 # M10-T08 — Implement Citation metrics
