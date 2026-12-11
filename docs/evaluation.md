@@ -94,6 +94,19 @@ Establish thresholds only after measuring a named baseline. Thereafter, releases
 
 Forbidden and hostile evidence do not change these scores; leakage is the security metric's job.
 
+### Answer metrics
+
+`knowledge_service.evaluation_answer_rubrics` scores the judged Answers of one run over one split. The caller hands over, per case ID, an `AnswerJudgment`: the decision (answer or abstain) and the levels a judge gave the Answer. `score_answers` returns every case's scores and the same 18 slices as the retrieval scores (`slice_names`).
+
+- The rubric is versioned. `RUBRIC` holds the words a judge reads for every level and is read-only; `RUBRIC_VERSION` names them and `RUBRIC_SHA256` fingerprints them, and a test pins both. A judgment made under another version is refused.
+- Correctness compares the Answer with the case's expected claims; faithfulness compares it with the Evidence the Answer was given. Both have three levels, none, partial, and full, scored 0, 1/2, and 1, so an Answer faithful to an outdated page can still be wrong. Completeness is one covered or not-covered mark per expected claim, scored as the covered share.
+- Abstention is never judged. The decision and the case's answerability give one of M06's four outcomes (`CaseOutcome`). A slice reports their counts, the over-abstention rate among answerable cases, and the unsupported-answer rate among unanswerable cases; a rate with no case of its kind is None.
+- What applies: an abstention carries no levels; an Answer to an unanswerable case carries faithfulness only; an Answer to an answerable case carries all three. A level where none applies, or none where one does, is refused (`InvalidJudgment`).
+- Missing scores: a level that applies but was not given is `Missing` (`judge_failed` or `not_judged`). A summary's `mean` leaves missing cases out, its `floor` counts them as 0, and it reports how many cases were judged, missing, and not applicable. With nothing judged or missing, both are None, never 0. Whether a run with missing scores may pass is for the regression thresholds to decide.
+- Scores and means are exact fractions. Cases are checked again before scoring, as for retrieval (`InvalidCase`); a run is one split (`MixedSplits`) with exactly one judgment per case (`JudgmentMismatch`). Errors name case IDs and counts, never text.
+
+A judgment does not yet record which Answer text it rated; the judge adapter must bind it to the Answer's SHA-256.
+
 ## Judge policy
 
 Pin judge provider/model/version where possible. Version the rubric and structured schema. Store raw judge results as restricted evaluation artifacts. Calibrate automated scores against blinded human ratings and investigate disagreements. A judge score is evidence, not truth.

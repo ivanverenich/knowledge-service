@@ -7,7 +7,7 @@ depends_on: ["M10-T06"]
 estimate: 75m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["answer rubric","abstention scorer"]
-status: planned
+status: completed
 ---
 
 # M10-T07 — Implement Answer and abstention rubrics

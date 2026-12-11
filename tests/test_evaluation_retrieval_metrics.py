@@ -360,6 +360,11 @@ def test_a_list_subclass_cannot_lie_about_its_length() -> None:
         ("kind", "standard"),
         ("question_language", Language.MIXED),
         ("evidence_language", Language.UNKNOWN),
+        # A case ID must follow the loader's rule: messages repeat it.
+        ("case_id", PRIVATE_HEADING),
+        # Answerability, evidence, and its language must still agree.
+        ("evidence_language", None),
+        ("answerability", Answerability.UNANSWERABLE),
     ],
 )
 def test_a_case_changed_after_loading_is_refused(field: str, value: object) -> None:
@@ -369,6 +374,38 @@ def test_a_case_changed_after_loading_is_refused(field: str, value: object) -> N
         score_case(case, [A])
     with pytest.raises(InvalidCase):
         score_run([case], {"changed": [A]})
+
+
+class _LyingLanguage:
+    """Hashes like "en" and equals everything, so `in` cannot tell."""
+
+    def __hash__(self) -> int:
+        return hash(Language.ENGLISH)
+
+    def __eq__(self, other: object) -> bool:
+        return True
+
+    def __format__(self, spec: str) -> str:
+        return PRIVATE_HEADING
+
+
+def test_an_evidence_language_that_lies_is_refused() -> None:
+    case = _changed(_case("lying", A), "evidence_language", _LyingLanguage())
+
+    with pytest.raises(InvalidCase) as caught:
+        score_run([case], {"lying": [A]})
+    assert PRIVATE_HEADING not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "field", ["case_id", "split", "answerability", "expected_evidence"]
+)
+def test_a_case_with_a_deleted_field_is_refused(field: str) -> None:
+    case = _case("gone", A)
+    object.__delattr__(case, field)
+
+    with pytest.raises(InvalidCase):
+        score_case(case, [A])
 
 
 class _Exploding:

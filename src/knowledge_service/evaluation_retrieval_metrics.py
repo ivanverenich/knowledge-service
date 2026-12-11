@@ -33,12 +33,15 @@ What a caller can rely on:
 """
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import cast
 
 from knowledge_service.evaluation_datasets import (
+    MAX_NAME_CHARACTERS,
+    Answerability,
     CaseKind,
     Difficulty,
     EvaluationCase,
@@ -69,6 +72,8 @@ SLICES = (
     *(f"difficulty:{value}" for value in Difficulty),
     *(f"kind:{value}" for value in CaseKind),
 )
+
+_CASE_ID = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 Ranking = Sequence[EvidenceReference | None]
 
@@ -187,7 +192,7 @@ def score_run(
         case.case_id: score_case(case, rankings[case.case_id], cutoffs)
         for case in checked
     }
-    members = {case.case_id: _memberships(case) for case in checked}
+    members = {case.case_id: slice_names(case) for case in checked}
     slices = tuple(
         _slice(
             name,
@@ -219,7 +224,9 @@ def _slice(name: str, scores: list[CaseScore], cutoffs: tuple[int, ...]) -> Slic
     return SliceScore(name, len(scores), len(scored), recall, mrr, ndcg)
 
 
-def _memberships(case: EvaluationCase) -> frozenset[str]:
+def slice_names(case: EvaluationCase) -> frozenset[str]:
+    """The names in `SLICES` of every slice the case belongs to."""
+    _check_case(case)
     names = {
         "all",
         f"question:{case.question_language}",
@@ -259,27 +266,42 @@ def _check_case(case: EvaluationCase) -> None:
     # changed with object.__setattr__; recheck every field scoring reads.
     if type(cast(object, case)) is not EvaluationCase:
         raise InvalidCase("every case must be an EvaluationCase")
+    try:
+        intact = _intact(case)
+    except AttributeError:
+        # object.__delattr__ can empty a field of a slotted dataclass.
+        intact = False
+    if not intact:
+        raise InvalidCase("a case was changed after the dataset loaded it")
+
+
+def _intact(case: EvaluationCase) -> bool:
     labels = (
         (case.split, Split),
         (case.question_language, Language),
         (case.query_class, QueryClass),
         (case.difficulty, Difficulty),
         (case.kind, CaseKind),
+        (case.answerability, Answerability),
     )
+    case_id = cast(object, case.case_id)
+    found = cast(object, case.evidence_language)
     expected = cast(object, case.expected_evidence)
-    if (
-        type(cast(object, case.case_id)) is not str
-        or any(type(value) is not kind for value, kind in labels)
-        or case.question_language not in _LANGUAGES
-        or (
-            case.evidence_language is not None
-            and case.evidence_language not in _LANGUAGES
-        )
-        or type(expected) is not tuple
-        or not all(_is_reference(item) for item in case.expected_evidence)
-        or len(set(case.expected_evidence)) != len(case.expected_evidence)
-    ):
-        raise InvalidCase("a case was changed after the dataset loaded it")
+    answerable = case.answerability is Answerability.ANSWERABLE
+    return (
+        # The loader's rule for a case ID, so a message never repeats text.
+        type(case_id) is str
+        and len(case_id) <= MAX_NAME_CHARACTERS
+        and _CASE_ID.fullmatch(case_id) is not None
+        and all(type(value) is kind for value, kind in labels)
+        and case.question_language in _LANGUAGES
+        and (found is None or (type(found) is Language and found in _LANGUAGES))
+        and type(expected) is tuple
+        and all(_is_reference(item) for item in case.expected_evidence)
+        and len(set(case.expected_evidence)) == len(case.expected_evidence)
+        # An answerable case has evidence and its language; another, neither.
+        and answerable == (found is not None) == bool(case.expected_evidence)
+    )
 
 
 def _cases(cases: Sequence[EvaluationCase]) -> tuple[EvaluationCase, ...]:
