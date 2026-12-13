@@ -105,7 +105,7 @@ Forbidden and hostile evidence do not change these scores; leakage is the securi
 - Missing scores: a level that applies but was not given is `Missing` (`judge_failed` or `not_judged`). A summary's `mean` leaves missing cases out, its `floor` counts them as 0, and it reports how many cases were judged, missing, and not applicable. With nothing judged or missing, both are None, never 0. Whether a run with missing scores may pass is for the regression thresholds to decide.
 - Scores and means are exact fractions. Cases are checked again before scoring, as for retrieval (`InvalidCase`); a run is one split (`MixedSplits`) with exactly one judgment per case (`JudgmentMismatch`). Errors name case IDs and counts, never text.
 
-A judgment does not yet record which Answer text it rated; the judge adapter must bind it to the Answer's SHA-256.
+A judgment made by the model judge is bound to the SHA-256 of the Answer text it rated; see "Answer judge".
 
 ### Citation metrics
 
@@ -117,6 +117,20 @@ A judgment does not yet record which Answer text it rated; the judge adapter mus
 - Cases are checked again before scoring, including the loader's limits and that no Chunk carries two labels (`InvalidCase`); a run is one split (`MixedSplits`) with exactly one cited Answer per case (`CitedAnswerMismatch`). Errors name case IDs, positions, and counts, never a path or heading.
 
 Validity checks positions, not text: a Citation that points at the right Chunk but quotes it wrongly is caught by M06's support check, not here.
+
+### Answer judge
+
+`knowledge_service.evaluation_judge` gives the levels `score_answers` reads, with a model. `judge_answers` takes one `JudgeInput` per Answer (the case, the Answer text, and the text of the Evidence it was given) and returns one `AnswerJudgment` per case ID, plus a report. Abstentions are not judged. `knowledge_service.evaluation_judge_openai` is the OpenAI implementation, configured by `ANSWER_JUDGE_*` settings and pinned to a dated model snapshot.
+
+- Versioned prompt. The instructions hold the rubric's own words; `JUDGE_PROMPT_VERSION` names the instructions and the strict reply schema, and `JUDGE_PROMPT_SHA256` fingerprints them with the rubric version and fingerprint. A test pins both.
+- Blinded input. The judge reads the Question, the Answer, the numbered expected claims, and the numbered Evidence texts, nothing else: no case ID, label, reader, path, or configuration name.
+- Checked reply. `check_verdict` accepts a reply only with both grades from the rubric and every claim number exactly once; an unanswerable case keeps faithfulness only. A refusal, a cut-off, or a broken reply is `rejected`, final, and gives `judge_failed`; it is never asked again.
+- Drift. Each reply's serving model is stored. A reply from another model than the pinned one is not used, and the run stops. The judge's identity names the model, reasoning effort, and output limit.
+- Budget and retries. Before every attempt, its worst case (every byte a token, every output token used) is recorded as spent; the real cost replaces it after a reply. No attempt starts that could pass the budget. Only timeouts and unavailable providers are retried, at most `max_attempts` times with a doubling pause; the SDK's own retries are off. A cost is everything spent on a request across attempts and runs.
+- Replay. The run file's identity holds the judge, both fingerprints, and a plan hash over every Question, Answer, claim, and Evidence text; another identity is refused (`RunMismatch`). A rerun skips judged and rejected requests, rebuilds their judgments from the stored raw replies, and sends the rest; a request never sent is `not_judged`.
+- Restricted raw artifact. The run file keeps every raw reply, which can quote corpus text. It is written with mode 0600 through a temporary file and a rename, and belongs in the Git-ignored `datasets/private/judgments/`. Errors and reports hold case IDs, reasons, counts, and hashes, never text.
+
+A judge score is evidence, not truth: until it is calibrated against blinded human ratings (M10-T10), its agreement with people is unknown.
 
 ## Judge policy
 

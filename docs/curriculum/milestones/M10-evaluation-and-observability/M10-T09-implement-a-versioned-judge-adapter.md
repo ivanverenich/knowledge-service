@@ -7,7 +7,7 @@ depends_on: ["M10-T08"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["LLM judge adapter"]
-status: planned
+status: completed
 ---
 
 # M10-T09 — Implement a versioned judge adapter
