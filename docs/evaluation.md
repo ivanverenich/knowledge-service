@@ -65,7 +65,7 @@ A person decides which drafts become Evaluation Cases. `knowledge_service.evalua
 2. **Review.** The reviewer sets each check to `pass` or `fail` and may give related drafts one family. A draft is kept only when all six checks pass.
 3. **Release.** `make eval-release ARGS="--corpus public-corpus"` refuses a review that names a missing or changed draft (`StaleReview`) and turns each kept draft into an `EvaluationCase` with the reviewer's pseudonym. The split comes from the family: `test` when the first 8 bytes of the family's SHA-256, modulo 100, are below 30, so a family never changes split and nobody chooses the held-out cases. Against the corpus as it is now, every reference must find one Passage, the reader must see the expected and hostile evidence and must not see the forbidden evidence (`EvidenceMismatch`), and two kept cases expecting one Chunk must share a family (`SplitLeakage`). After every dataset rule passes in memory, the next version `<corpus>-cases-v<N>.json` is written to `datasets/private/evaluation/`, its hash is added to the committed `datasets/evaluation/<corpus>-cases.releases.json`, and the file is read back with `load_dataset`. When the kept cases equal the latest version's, nothing is written.
 
-Both commands are offline and free. Their output and errors hold counts, IDs, checks, and hashes, never text. The calibration of 30–50 cases by a second bilingual reviewer is not built yet.
+Both commands are offline and free. Their output and errors hold counts, IDs, checks, and hashes, never text. Calibrating the judge against blinded human ratings is described in "Judge calibration".
 
 ## Metrics
 
@@ -130,7 +130,25 @@ Validity checks positions, not text: a Citation that points at the right Chunk b
 - Replay. The run file's identity holds the judge, both fingerprints, and a plan hash over every Question, Answer, claim, and Evidence text; another identity is refused (`RunMismatch`). A rerun skips judged and rejected requests, rebuilds their judgments from the stored raw replies, and sends the rest; a request never sent is `not_judged`.
 - Restricted raw artifact. The run file keeps every raw reply, which can quote corpus text. It is written with mode 0600 through a temporary file and a rename, and belongs in the Git-ignored `datasets/private/judgments/`. Errors and reports hold case IDs, reasons, counts, and hashes, never text.
 
-A judge score is evidence, not truth: until it is calibrated against blinded human ratings (M10-T10), its agreement with people is unknown.
+A judge score is evidence, not truth: its agreement with people is measured by "Judge calibration" below.
+
+### Judge calibration
+
+`knowledge_service.evaluation_calibration` measures how often the judge agrees with people, and people with each other, on the same 30 to 50 Answers.
+
+1. **Pick.** `pick_items` chooses the Answers with a fixed seed, taking turns over question language, evidence language, and answerability.
+2. **Sheet.** `write_sheet` gives each rater `<rater>.json`, with every value set to `todo`, and `<rater>.md`, which shows each Answer as the judge read it: the Question, the Answer, the numbered expected claims, and the numbered Evidence texts. It shows no case ID, label, judge level, or other rater's value. Items are named by a key made with a secret the organiser keeps, so a key names no case. Both files are mode 0600 and belong in the Git-ignored `datasets/private/calibration/`. An existing ratings file is never overwritten.
+3. **Rate.** The rater replaces each `todo` with a word of the rubric: correctness, one coverage per expected claim, and faithfulness; an item with no claims gets faithfulness only.
+4. **Calibrate.** `calibrate` pairs every rater with every other rater and with the judge. For each dimension and for the slices `all`, `question-en`, `question-uk`, and `cross-language`, it reports the units compared and skipped, raw agreement, Cohen's kappa, and the mean difference in levels (the second rater minus the first; above 0 means the second is more lenient). `report` turns this into Markdown with every disagreement, naming case IDs and numbers only.
+
+Rules a caller can rely on:
+
+- A rating is bound to the SHA-256 of everything its rater was shown and to the rubric version and fingerprint. A changed Question, Answer, claim, Evidence text, or rubric raises `StaleRating`. A rubric change therefore needs a new `RUBRIC_VERSION` and new ratings.
+- A judgment is bound to the SHA-256 of its Answer. The judge's run file binds the rest of its plan.
+- A `todo` value or a judge's `Missing` is skipped and counted, never treated as agreement. A number that cannot be computed is None (`n/a`), never 0. Kappa is None when chance alone predicts full agreement, as when everyone gives one value.
+- Errors and the report hold case IDs, item keys, rater names, and numbers, never text or a rater's note.
+
+Kappa on 30 to 50 Answers is noisy: read it with its `compared` count, and do not treat a small difference between two pairs' kappas as a finding. The calibration commands, and a calibration on real Answers, come after the evaluation runner (M10-T11) produces Answers; the second bilingual reviewer's ratings are still to be collected.
 
 ## Judge policy
 

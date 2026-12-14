@@ -7,7 +7,7 @@ depends_on: ["M10-T09"]
 estimate: 90m
 topics: ["evaluation","opentelemetry","load-testing"]
 deliverables: ["human calibration report"]
-status: planned
+status: completed
 ---
 
 # M10-T10 — Calibrate judge against humans
